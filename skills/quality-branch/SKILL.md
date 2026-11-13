@@ -3,9 +3,9 @@ name: quality-branch
 description: >-
   Evidence-backed, deterministic code-quality review of a git branch's changes in whatever repository
   the skill is invoked from — language and framework agnostic. Quality judgement is subjective, so this
-  skill makes the EVIDENCE deterministic: a bundled Rust tool (cqt) measures per-function complexity
+  skill makes the EVIDENCE deterministic: a bundled Rust tool (krafter quality) measures per-function complexity
   deltas (cognitive/cyclomatic), repo-relative percentiles, churn-x-complexity hotspots, branch-introduced
-  duplication, and missing co-change coupling, and joins them with `cqt assess` into ranked, reason-coded
+  duplication, and missing co-change coupling, and joins them with `krafter quality assess` into ranked, reason-coded
   candidate findings. Every finding must cite a measurement at file:line. No measurement, no finding. Use
   whenever the user asks to review code quality, maintainability, complexity, or duplication of a
   branch/PR/diff, asks "did this branch make the code worse", "what got more complex", "where's the risky
@@ -19,11 +19,11 @@ description: >-
 to be. This skill's whole point is to ground every quality claim in a deterministic measurement, so the
 review is reproducible across runs and defensible in a PR, instead of a wall of unfalsifiable opinions.
 
-The bundled Rust tool **`cqt`** computes the numbers: per-function complexity deltas the branch
+The bundled Rust tool **`krafter quality`** computes the numbers: per-function complexity deltas the branch
 introduced, the repo's own complexity distribution, and churn × complexity hotspots. Your job is to turn
 those numbers into a small set of high-conviction findings, each one anchored to a measurement at
 `file:line`, with a concrete remediation. **No measurement, no finding** — anything you cannot tie to a
-`cqt` number is a "consider", not a finding.
+`krafter quality` number is a "consider", not a finding.
 
 This skill is **repo-agnostic and stack-agnostic**. It assumes a _methodology_, not a framework — and it
 reuses the repo's own linters and conventions rather than reinventing them.
@@ -41,19 +41,19 @@ Hold this the entire time:
 
 These are what separate this from a prose review with opinions.
 
-1. **No measurement, no finding.** Every finding cites a `cqt` measurement (a metric value + `file:line`,
+1. **No measurement, no finding.** Every finding cites a `krafter quality` measurement (a metric value + `file:line`,
    a delta, a percentile rank, or a hotspot score). If you cannot, it is a "consider", filed separately.
 2. **Rank by delta and percentile, never absolutes.** "This branch pushed `processPayment` from cognitive
    12 → 41" and "p99 complexity for this repo" are reproducible. "Complexity > 10 is bad" is folklore —
    cyclomatic correlates heavily with raw size and explains only a fraction of defect variance. Use
-   `cqt calibrate` so severity is relative to _this_ codebase.
+   `krafter quality calibrate` so severity is relative to _this_ codebase.
 3. **Reproducible over clever.** Same branch + same base → same findings. The tool is deterministic (no
    wall-clock, no sampling); your ranking must be too. State the base ref you measured against.
-4. **Honour the parse-honesty flag.** `cqt` reports `parse_ok=false` / `parse_errors` when a file's
+4. **Honour the parse-honesty flag.** `krafter quality` reports `parse_ok=false` / `parse_errors` when a file's
    language is unsupported or parsing was lossy. Downgrade or omit findings on those files — never present
    a number the tool flagged as unreliable.
 5. **Reuse the repo's own bar.** Run the project's existing linters/formatters and read their configs
-   first (Phase 0). A `cqt` complexity delta is _additional_ signal, not a replacement for the team's
+   first (Phase 0). A `krafter quality` complexity delta is _additional_ signal, not a replacement for the team's
    established rules.
 6. **No nit floods.** A wall of "this is a bit long" buries the one function that doubled in cognitive
    complexity. High-conviction, measurement-backed findings only.
@@ -83,7 +83,7 @@ BASE=${BASE:-$(git -C "$REPO" rev-parse --verify -q main >/dev/null && echo main
 
 Discover, in roughly this order:
 
-1. **Stack** — languages/frameworks (dependency manifests, layout). `cqt` measures Rust, Python, JS/TS,
+1. **Stack** — languages/frameworks (dependency manifests, layout). `krafter quality` measures Rust, Python, JS/TS,
    C/C++, Go, Java and more; note which languages the diff actually touches.
 2. **The repo's own quality bar = your reference.** Hunt for linter/formatter configs (`clippy.toml`,
    `.eslintrc`, `ruff.toml`, `.editorconfig`), `CONTRIBUTING.md`, `CLAUDE.md`/`AGENTS.md`, complexity
@@ -92,10 +92,12 @@ Discover, in roughly this order:
 3. **How code is structured here** — the dominant patterns (where helpers live, how modules are split,
    typical function size). Your findings reference _this_ repo's conventions, not generic best practice.
 
-Build the toolkit once (needs Rust; see `toolkit/README.md`):
+Provision the `krafter` binary once (needs Rust; the plugin puts `krafter` on PATH). The first call
+builds it from the plugin's source into `~/.krafter` and takes a few minutes, so give it a 10-minute
+timeout; later calls start instantly:
 
 ```bash
-test -x toolkit/target/release/cqt || (cd toolkit && make setup)   # idempotent: skips the rebuild if already built
+krafter --version
 ```
 
 Record the target/scope in two or three lines — it becomes the report header.
@@ -108,11 +110,11 @@ git -C "$REPO" diff --stat "origin/$BASE...HEAD" 2>/dev/null || git -C "$REPO" d
 ```
 
 If the branch touches only docs/config/tests with no measurable source, say so and stop — there is nothing
-for `cqt` to measure. Otherwise, note the changed source files and which languages they are in.
+for `krafter quality` to measure. Otherwise, note the changed source files and which languages they are in.
 
-## Phase 2 — Measure with `cqt` (the deterministic core)
+## Phase 2 — Measure with `krafter quality` (the deterministic core)
 
-Run from the repo root. `cqt` discovers the repo and base itself; override with `--repo` / `--base`. Read
+Run from the repo root. `krafter quality` discovers the repo and base itself; override with `--repo` / `--base`. Read
 the parse-honesty signal (`parse_ok` / `parse_errors` / skipped) on every result — a file flagged
 unreliable does not get a finding.
 
@@ -120,7 +122,7 @@ unreliable does not get a finding.
 reason-coded candidate findings, so you do not have to cross-reference by hand:
 
 ```bash
-toolkit/target/release/cqt --base "$BASE" assess
+krafter quality --base "$BASE" assess
 ```
 
 Each candidate is a self-contained evidence bundle: an anchor (`file:line`, function), every raw
@@ -137,8 +139,8 @@ list. The reason codes map to the smell catalog:
 Then run the **diff-scoped** duplication and coupling checks (both default to branch scope):
 
 ```bash
-toolkit/target/release/cqt --base "$BASE" dup       # clones the branch introduced (incl. copies of existing code)
-toolkit/target/release/cqt --base "$BASE" coupling  # "you changed A but not B, which usually co-changes" (status: missed)
+krafter quality --base "$BASE" dup       # clones the branch introduced (incl. copies of existing code)
+krafter quality --base "$BASE" coupling  # "you changed A but not B, which usually co-changes" (status: missed)
 ```
 
 Use the underlying single-signal commands when you need to drill in or want the raw distribution:
@@ -156,7 +158,7 @@ invariant?
 
 A candidate becomes a finding only with its measurement attached. Write a concrete remediation pointing at
 an existing pattern in _this_ repo. If the repo has a companion review skill (e.g. a strict maintainability
-reviewer), use it for the qualitative restructuring ideas — `cqt` tells you _where_ to point it, and the
+reviewer), use it for the qualitative restructuring ideas — `krafter quality` tells you _where_ to point it, and the
 reason codes tell you _what kind_ of problem to look for.
 
 ## Phase 4 — Report
@@ -164,7 +166,7 @@ reason codes tell you _what kind_ of problem to look for.
 Write to `quality-<branch>-<date>.md` in the repo root (offer the path; do not commit). Follow
 `references/report-template.md`. Every finding carries:
 
-- **The measurement** — the `cqt` number(s): before→after, the delta, the percentile rank, the hotspot
+- **The measurement** — the `krafter quality` number(s): before→after, the delta, the percentile rank, the hotspot
   score, with `file:line`. This is the spine of the finding.
 - **The judgement** — why this measured outlier is actually a maintainability problem here (2-3 sentences).
 - **Recommendation** — the concrete restructuring, pointing at an existing safe pattern in this repo.
@@ -180,7 +182,7 @@ cleanup, what's already fine — each action naming the function/file and the co
 obligations separate from `CONSIDER` opinion, and if the branch is clean, say "merge it" and stop. See the
 template's `Summary` section.
 
-Use `references/smell-catalog.md` for the vocabulary of quality smell classes and which `cqt` signal
+Use `references/smell-catalog.md` for the vocabulary of quality smell classes and which `krafter quality` signal
 surfaces each.
 
 ### Then open it in the browser

@@ -1,0 +1,12 @@
+[package]
+name = "repo"
+description = "Git access and the guarded source reader shared by the quality and contract commands"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+clap.workspace = true
+anyhow.workspace = true

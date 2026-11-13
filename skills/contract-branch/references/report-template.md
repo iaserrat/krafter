@@ -1,7 +1,7 @@
 # Contract-Branch Report Template
 
 Write to `contract-<branch>-<date>.md` in the repo root. **Lead with the semver call**, then the breaking
-findings, then additive surface, and **close with a migration punch list**. Keep `MEASURED` (ctk-backed)
+findings, then additive surface, and **close with a migration punch list**. Keep `MEASURED` (krafter-backed)
 and `CONSIDER` (judgement-only) findings visibly separate — the reader's trust in the measured set depends
 on not mixing in opinion.
 
@@ -12,19 +12,19 @@ on not mixing in opinion.
 - **Repo / branch / base:** `<repo>` · `<branch>` vs `<base>` (state the exact base ref measured).
 - **What is public here:** published library / internal service / app — the call from Phase 0 that frames
   every severity (a `REMOVED` in a published crate ≠ one in an app).
-- **Stack measured:** languages `ctk` read a contract from; note any changed files it could **not**
+- **Stack measured:** languages `krafter contract` read a contract from; note any changed files it could **not**
   (`unmeasured`) that need manual review.
 - **Diff size:** files changed / insertions / deletions.
 
 ## Semver verdict
 
 One line up top: **major** / **minor** / **none**, and why, in terms of the candidates. Start from
-`ctk assess`'s `semver_impact`; if you downgraded it, say which candidate you discounted and why
+`krafter contract assess`'s `semver_impact`; if you downgraded it, say which candidate you discounted and why
 (e.g. "the only `REMOVED` is a test-only symbol").
 
 ## Breaking findings (ranked, worst first)
 
-Source these from `ctk assess` candidates where `breaking=true`. For each:
+Source these from `krafter contract assess` candidates where `breaking=true`. For each:
 
 ### <n>. <symbol> — <reason code>
 
@@ -40,20 +40,20 @@ Source these from `ctk assess` candidates where `breaking=true`. For each:
 
 ## Additive surface (`ADDED`)
 
-List the new public symbols (`ctk` `ADDED` candidates) with their signatures. These are the non-breaking
+List the new public symbols (`krafter contract` `ADDED` candidates) with their signatures. These are the non-breaking
 half — they justify a **minor** bump. Keep brief; do not treat as problems.
 
-## Consider (judgement-only, no `ctk` candidate)
+## Consider (judgement-only, no `krafter contract` candidate)
 
 Real contract changes the tool does not measure (Phase 0/2 scope limits): public field/variant/constant
 changes, TS/JS class methods without `export`, trait-method changes, and the exported surface of any
-`unmeasured`-language file. Clearly separated so the reader knows these are manual judgement, not a `ctk`
+`unmeasured`-language file. Clearly separated so the reader knows these are manual judgement, not a `krafter contract`
 measurement. Cite `file:line`.
 
 ## What was measured but held
 
 Brief: public symbols that changed only cosmetically (reformatting, body, a downgraded positional rename)
-and stayed compatible, and any files `ctk` could not read (so the reader knows coverage). "No breaking
+and stayed compatible, and any files `krafter contract` could not read (so the reader knows coverage). "No breaking
 changes" is a statement about _what was measured_, not a guarantee over the unmeasured set.
 
 ## Severity rubric (scope-relative)

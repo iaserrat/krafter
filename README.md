@@ -31,7 +31,7 @@ at a real `file:line`. If it can't measure it, it doesn't report it.
 
 ### 🔬 quality-branch — did this branch make the code worse?
 
-A bundled Rust tool (`cqt`) measures the diff and ranks the findings:
+`krafter quality` (part of the bundled Rust binary) measures the diff and ranks the findings:
 
 - Per-function complexity deltas, scored against the rest of the repo
 - Churn × complexity hotspots
@@ -45,7 +45,7 @@ fixes.
 
 ### 🗡️ red-team-branch — is this branch exploitable?
 
-A bundled Rust tool (`rtk`) treats the diff as hostile and finds the path an
+`krafter red-team` (part of the bundled Rust binary) treats the diff as hostile and finds the path an
 attacker would actually walk:
 
 - Black box first: what's exposed with no access
@@ -60,7 +60,7 @@ reports, never fixes.
 
 ### 📐 contract-branch — does this branch break its callers?
 
-A bundled Rust tool (`ctk`), built on tree-sitter, extracts the branch's full
+`krafter contract` (part of the bundled Rust binary), built on tree-sitter, extracts the branch's full
 public contract and diffs it against the base, flagging only real shape changes:
 
 - Public functions, methods, types, fields, variants, and constants removed, or
@@ -91,6 +91,11 @@ krafter is its own marketplace. Add it, then install:
 /plugin install krafter@krafter
 ```
 
+The plugin puts a `krafter` command on Claude's PATH. No prebuilt binary is
+shipped: the first skill run builds it from source into `~/.krafter`, which
+needs the Rust toolchain ([rustup](https://rustup.rs)) and a C compiler, and
+takes a few minutes once.
+
 ## Usage
 
 Invoke a skill **manually by name (recommended)** — explicit and deterministic
@@ -119,12 +124,21 @@ krafter/
 ├── .claude-plugin/
 │   ├── plugin.json              plugin manifest
 │   └── marketplace.json         marketplace catalog (self-hosted)
+├── bin/krafter                  launcher on Claude's PATH; builds the binary on first use
+├── Cargo.toml                   virtual workspace manifest
+├── crates/
+│   ├── krafter/                 the binary: one command group per skill, all integration tests
+│   ├── repo/                    git access + guarded source reader (quality, contract)
+│   ├── quality/                 `krafter quality`: complexity measurement
+│   ├── contract/                `krafter contract`: breaking-change detection
+│   ├── redteam/                 `krafter red-team`: local-only offensive probes
+│   └── xtask/                   `cargo xtask check`: rustfmt, clippy, structural gates
 ├── CHANGELOG.md                 release notes
 ├── LICENSE                      MIT
 └── skills/
-    ├── quality-branch/          cqt, the Rust measurement toolkit
-    ├── red-team-branch/         rtk, the adversarial security toolkit
-    └── contract-branch/         ctk, the breaking-change toolkit
+    ├── quality-branch/
+    ├── red-team-branch/
+    └── contract-branch/
 ```
 
 ## License

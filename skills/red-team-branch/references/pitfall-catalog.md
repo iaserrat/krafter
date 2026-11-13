@@ -74,7 +74,7 @@ Look for that, not merely an existence check.
 **Gotcha**: validating that a row *exists* (or even that it matches a schema) is not validating that
 the caller *owns* it. An existence check in front of an unscoped lookup is an IDOR with a speed bump.
 
-**Prove it (Phase 3)**: `rtk sweep --compare <profile>` proves cross-user access at scale and harvests the leaked id/field names.
+**Prove it (Phase 3)**: `krafter red-team sweep --compare <profile>` proves cross-user access at scale and harvests the leaked id/field names.
 
 **Recommendation**: scope the query to the authenticated principal (e.g. `currentUser.orders.find(id)`)
 or run the project's ownership/policy check. Match whatever the sibling endpoints in this repo already
@@ -141,7 +141,7 @@ role/permission/`is_admin`, money (`price`/`amount`/`approved`), verification ti
 **Gotcha**: using "validated input" is only safe if the validation enumerates an allow-list. Rules
 that validate a few fields, followed by a write of the *whole* request body, reintroduce the attack.
 
-**Prove it (Phase 3)**: `rtk bopla --field <col>=<val>` writes a privileged column and reads it back to confirm it persisted.
+**Prove it (Phase 3)**: `krafter red-team bopla --field <col>=<val>` writes a privileged column and reads it back to confirm it persisted.
 
 **Recommendation**: explicit allow-list of writable fields per model; write only enumerated, validated
 fields; set state/ownership columns in code, never from input.
@@ -174,7 +174,7 @@ view/DTO, and eager-loaded relations dumped wholesale.
 **Gotcha**: if a field is encrypted at rest but the model attribute is serialized, the response ships
 the *decrypted* value. Encryption at rest does not redact a response.
 
-**Prove it (Phase 3)**: `rtk sweep` surfaces the leaked JSON field names returned to the caller (and flags sensitive ones).
+**Prove it (Phase 3)**: `krafter red-team sweep` surfaces the leaked JSON field names returned to the caller (and flags sensitive ones).
 
 **Recommendation**: return a dedicated view/DTO that enumerates exactly the allowed fields per role;
 keep the hidden/private field set honest; never un-hide sensitive data in a list endpoint.
@@ -207,7 +207,7 @@ grep -rnEi 'Gate::before|before_action.*admin|grant.*all|superuser' "$REPO/<auth
 - A blanket "grant everything to role X" rule makes every permission check pass for X — fine for true
   super-admins, dangerous if a lesser role was meant to be gated by the same ability.
 
-**Prove it (Phase 3)**: `rtk matrix --profiles <names>` tabulates methods × identities and flags a state-changing verb a lesser role can call.
+**Prove it (Phase 3)**: `krafter red-team matrix --profiles <names>` tabulates methods × identities and flags a state-changing verb a lesser role can call.
 
 **Recommendation**: enforce a role/permission check on every privileged verb; gate admin actions
 explicitly rather than relying on "only staff reach this screen."
@@ -236,7 +236,7 @@ git -C "$REPO" diff "origin/$BASE...HEAD" | grep -nEi 'status|state|approve|mark
 operations with no idempotency key or uniqueness guard (replayable); workflow steps that do not assert
 the prerequisite happened. Race two requests and check for a lock or unique constraint.
 
-**Prove it (Phase 3)**: `rtk race --count N` fires simultaneous requests to expose the missing lock (double-spend / TOCTOU).
+**Prove it (Phase 3)**: `krafter red-team race --count N` fires simultaneous requests to expose the missing lock (double-spend / TOCTOU).
 
 **Recommendation**: compute state server-side, enforce prerequisites, make money/fulfilment operations
 idempotent (unique key or row lock), and rate-limit the trigger (see §9).
@@ -267,7 +267,7 @@ a user-influenced sort or filter column must be allow-listed even when values ar
 data stores the payload/escaping differs (SQL Server vs MySQL vs Mongo vs a shell), so confirm against
 the actual engine.
 
-**Prove it (Phase 3)**: `rtk fuzz --mutate` drives bytes at the injection point (and `rtk callback` catches a blind, out-of-band hit).
+**Prove it (Phase 3)**: `krafter red-team fuzz --mutate` drives bytes at the injection point (and `krafter red-team callback` catches a blind, out-of-band hit).
 
 **Recommendation**: parameter bindings for all values; allow-list any dynamic identifier against a
 fixed set; avoid shelling out to user-influenced strings.
@@ -295,7 +295,7 @@ git -C "$REPO" diff "origin/$BASE...HEAD" | grep -nEi 'http(s)?\.(get|post|reque
 sharpest case — if the rendered URL contains attacker input they can hit internal services or the
 cloud metadata endpoint (`169.254.169.254`).
 
-**Prove it (Phase 3)**: `rtk callback --port <p>` captures the server's call-home, proving even a blind SSRF.
+**Prove it (Phase 3)**: `krafter red-team callback --port <p>` captures the server's call-home, proving even a blind SSRF.
 
 **Recommendation**: allow-list outbound hosts; never let request input choose host/scheme; for
 renderers, build the URL server-side from ids, not from a supplied URL.
@@ -353,7 +353,7 @@ grep -rnEi 'hash_equals|crypto\.timingSafeEqual|hmac\.compare|secure_compare' "$
 - Trusting a webhook/third-party payload's amount/status/identity without re-validating against your
   own records.
 
-**Prove it (Phase 3)**: `rtk sign` forges the signature to test verification; `rtk timing` checks for a non-constant-time compare.
+**Prove it (Phase 3)**: `krafter red-team sign` forges the signature to test verification; `krafter red-team timing` checks for a non-constant-time compare.
 
 **Recommendation**: verify every webhook signature with a constant-time comparison; treat third-party
 payloads as untrusted input and reconcile against your own state.
@@ -381,7 +381,7 @@ git -C "$REPO" diff "origin/$BASE...HEAD" | grep -nEi 'render|report|error.*json
 message (which may carry a query fragment, a name, a file path); new config reading secrets from source
 instead of the environment; CORS `*` combined with credentials.
 
-**Prove it (Phase 3)**: `rtk discover` finds debug/seed/sensitive routes (`.env`, `.git`, actuator) reachable on the running app.
+**Prove it (Phase 3)**: `krafter red-team discover` finds debug/seed/sensitive routes (`.env`, `.git`, actuator) reachable on the running app.
 
 **Recommendation**: gate non-prod routes behind environment checks; return generic error bodies and log
 detail server-side; prefer 404 over 403 where existence is sensitive.
@@ -508,7 +508,7 @@ git -C "$REPO" diff "origin/$BASE...HEAD" | grep -nEi 'jwt|bearer|authorization.
 Four attacks: alg=none (remove signature), blank-secret HMAC (key=""), key-confusion (public key as
 HMAC key when alg is changed from RS256→HS256), kid path traversal.
 
-**Prove it (Phase 3)**: `rtk jwt --token <jwt> --verify-url <endpoint> [--public-key <pubkey>] [--kid-path <path>]`
+**Prove it (Phase 3)**: `krafter red-team jwt --token <jwt> --verify-url <endpoint> [--public-key <pubkey>] [--kid-path <path>]`
 
 **Recommendation**: restrict allowed algorithms to the one(s) you actually use; never accept "none";
 keep the key used for verification separate from the one used for signing; validate kid values.
@@ -535,7 +535,7 @@ git -C "$REPO" diff "origin/$BASE...HEAD" | grep -nEi 'proxy|nginx|haproxy|elb|a
 **Confirm**: send conflicting Content-Length/Transfer-Encoding requests via raw TCP and check if a
 follow-up request reflects the smuggled canary path in its body.
 
-**Prove it (Phase 3)**: `rtk smuggle --url <target> [--canary-path <path>]` — note this constructs the
+**Prove it (Phase 3)**: `krafter red-team smuggle --url <target> [--canary-path <path>]` — note this constructs the
 CL.TE/TE.CL/TE.TE payloads and flags the vector without false positives, but each request uses a
 separate connection, so it cannot by itself confirm a poisoned queue (that needs connection reuse across
 the proxy/backend pair). A clean run means "no canary reflected here", not "not vulnerable" — confirm a
@@ -565,7 +565,7 @@ git -C "$REPO" diff "origin/$BASE...HEAD" | grep -nEi 'cors|access-control|origi
 headers. Issues: origin reflected in ACAO, ACAO=* with ACAC=true, null origin accepted, preflight
 accepting DELETE from arbitrary origins.
 
-**Prove it (Phase 3)**: `rtk cors --url <endpoint> [--preflight] [--origin <origin>...]`
+**Prove it (Phase 3)**: `krafter red-team cors --url <endpoint> [--preflight] [--origin <origin>...]`
 
 **Recommendation**: never reflect the Origin header; never use ACAO=* with credentials; explicitly
 whitelist allowed origins; reject null origins in credentialed contexts.
@@ -594,7 +594,7 @@ grep -rnE 'graphql|/graphql' "$REPO/<routes-dir>"
 with 50+ aliased `__typename` fields to bypass depth/cost limits; test GET with URL-encoded query
 (CSRF-able).
 
-**Prove it (Phase 3)**: `rtk gql --url <target> [--endpoint /graphql] [--introspection] [--batching] [--aliasing]`
+**Prove it (Phase 3)**: `krafter red-team gql --url <target> [--endpoint /graphql] [--introspection] [--batching] [--aliasing]`
 
 **Recommendation**: disable introspection in production; limit query depth and cost; disable
 batching or apply per-query auth; reject GET-based queries or require a custom header; use

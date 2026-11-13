@@ -1,0 +1,19 @@
+[package]
+name = "quality"
+description = "Deterministic code-quality measurement driven by the quality-branch skill"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+repo.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+# Metrics engine: Mozilla's tree-sitter-based analyzer. The crates.io release
+# (0.0.25) is stale; master is maintained and ships current grammars, so we pin
+# a reviewed commit SHA (reproducible, auditable — not a moving branch).
+rust-code-analysis = { git = "https://github.com/mozilla/rust-code-analysis", rev = "37e5d83c056c8cbf827223d5814a93c5218df1a9" }

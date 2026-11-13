@@ -10,11 +10,11 @@ separate — the reader's trust in the measured set depends on not mixing in opi
 ## Target / Scope
 
 - **Repo / branch / base:** `<repo>` · `<branch>` vs `<base>` (state the exact base ref measured).
-- **Stack measured:** languages `cqt` analyzed; note any the diff touched that `cqt` could not parse.
+- **Stack measured:** languages `krafter quality` analyzed; note any the diff touched that `krafter quality` could not parse.
 - **Repo's own bar:** linters/configs found and run in Phase 0 (what the team already enforces).
 - **Diff size:** files changed / insertions / deletions.
 
-## Repo calibration (from `cqt calibrate`)
+## Repo calibration (from `krafter quality calibrate`)
 
 | Metric | p50 | p75 | p90 | p95 | p99 | max |
 |---|---|---|---|---|---|---|
@@ -32,7 +32,7 @@ complexity and piled onto its top hotspot."
 
 ## Measured findings (ranked, worst first)
 
-Source these from `cqt assess` candidates (already ranked, reason-coded, with the rank formula and
+Source these from `krafter quality assess` candidates (already ranked, reason-coded, with the rank formula and
 per-term values). For each:
 
 ### <n>. <short title> — <severity>
@@ -49,21 +49,21 @@ per-term values). For each:
 
 ## Duplication & coupling (diff-scoped)
 
-- **New clones** (`cqt dup`): for each clone group a branch file participates in, list the members
+- **New clones** (`krafter quality dup`): for each clone group a branch file participates in, list the members
   (`path:start-end`), token length, and whether it copies pre-existing repo code. Judge whether extraction
   is warranted (smell class 8).
-- **Missing co-change** (`cqt coupling`, `status: "missed"`): for each high-`degree` missed pair, name the
+- **Missing co-change** (`krafter quality coupling`, `status: "missed"`): for each high-`degree` missed pair, name the
   branch-side `anchor` and the untouched partner, and ask whether the partner needs the same change or an
   invariant broke (smell class 9). Omit if there is no compelling co-change history.
 
 ## Consider (judgement-only, no measurement)
 
-Findings you believe in but cannot tie to a `cqt` number (naming, an abstraction that feels unwarranted,
+Findings you believe in but cannot tie to a `krafter quality` number (naming, an abstraction that feels unwarranted,
 a structural idea). Clearly separated so the reader knows these are opinion, not measured fact. Keep short.
 
 ## What was measured but held
 
-Brief: functions/files that changed but stayed within the repo's distribution, and any files `cqt` could
+Brief: functions/files that changed but stayed within the repo's distribution, and any files `krafter quality` could
 not parse (so the reader knows coverage). "No measured regressions" is a statement about *what was
 measured*, not a guarantee.
 
@@ -87,6 +87,6 @@ synthesis of everything above into a punch list. Keep it to ~5–8 sentences or 
   cleanup (Low / `CONSIDER`), and what's already fine. Point each action at its finding above.
 - **Be specific and concrete.** Name the function/file and the move (extract X, collapse the repeated
   conditional, split the hotspot), not "reduce complexity."
-- **Keep the measured/consider line visible.** Actions backed by a `cqt` number are obligations;
+- **Keep the measured/consider line visible.** Actions backed by a `krafter quality` number are obligations;
   `CONSIDER` items are optional judgement calls — don't blur them.
 - **Stay honest.** If the branch is clean, say "nothing to do, merge it" and stop. Don't manufacture work.

@@ -4,6 +4,34 @@ All notable changes to krafter are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to
 adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - 0.2.0
+
+### Changed
+
+- **One `krafter` binary replaces `cqt`, `ctk` and `rtk`**, with one command
+  group per skill: `krafter quality <cmd>`, `krafter contract <cmd>`,
+  `krafter red-team <cmd>`. Every subcommand keeps its flags and JSON output;
+  group flags (`--repo`/`--base`, `--config`/`--auth`/...) go after the group
+  word. A flag from another group is now rejected instead of ignored.
+- **The plugin ships `bin/krafter`**, which Claude Code puts on the Bash tool's
+  PATH. It builds the binary from the plugin's source into `~/.krafter` on first
+  use. Previously the skills ran `toolkit/target/release/<bin>` relative to the
+  user's repo, so the tool never ran when the plugin was installed.
+- **Rust workspace** at the repo root (virtual manifest, flat `crates/`):
+  `krafter` (binary + all integration tests), `repo` (git access and the
+  guarded source reader, formerly duplicated in cqt and ctk), `quality`,
+  `contract`, `redteam`. Toolchain pinned to Rust 1.100.0, edition 2024.
+- `contract` moves to tree-sitter 0.25, the version `rust-code-analysis`
+  already links; both now compile into one binary.
+- The red-team config lives at `~/.krafter/redteam.toml` (outside the repo,
+  since it holds auth headers); the example ships in `skills/red-team-branch/`.
+- Per-toolkit Makefiles and gate scripts are gone. `cargo xtask check` (a Rust
+  `xtask` crate) runs rustfmt, clippy with `-D warnings`, and the structural
+  gates (100-line files, module directories, no magic literals, no positional
+  contracts, red-team negative-control coverage) across the workspace.
+- The codebase is now rustfmt-formatted and clippy-clean; files that formatting
+  pushed past 100 lines were split by responsibility, with no behaviour change.
+
 ## [0.1.3] - 2026-06-19
 
 ### Added

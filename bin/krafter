@@ -1,0 +1,46 @@
+#!/bin/sh
+# Runs the krafter binary for this plugin version, building it on first use.
+#
+# Claude Code puts this plugin's bin/ on the Bash tool's PATH. The binary is
+# built from this plugin's source into $KRAFTER_HOME/<version> (default
+# ~/.krafter), never into the plugin directory. The version is the one in
+# .claude-plugin/plugin.json. KRAFTER_BIN overrides the binary; a source checkout
+# with a release build uses target/release/krafter.
+set -eu
+
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+home="${KRAFTER_HOME:-$HOME/.krafter}"
+version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$root/.claude-plugin/plugin.json" | head -n 1)
+bin="$home/$version/bin/krafter"
+lock="$home/build.lock"
+log="$home/build.log"
+
+if [ -n "${KRAFTER_BIN-}" ]; then
+  exec "$KRAFTER_BIN" "$@"
+fi
+if [ -x "$root/target/release/krafter" ]; then
+  exec "$root/target/release/krafter" "$@"
+fi
+if [ -x "$bin" ]; then
+  exec "$bin" "$@"
+fi
+
+if ! command -v cargo >/dev/null 2>&1; then
+  echo "krafter: building $version needs Rust. Install it from https://rustup.rs, then rerun." >&2
+  exit 1
+fi
+mkdir -p "$home"
+if ! mkdir "$lock" 2>/dev/null; then
+  echo "krafter: another build is running (remove $lock if it is stale); see $log" >&2
+  exit 1
+fi
+trap 'rm -rf "$lock"' EXIT INT TERM
+echo "krafter: building $version into $home (first run takes a few minutes); log in $log" >&2
+if ! KRAFTER_VERSION="$version" cargo install --locked --force --path "$root/crates/krafter" --root "$home/$version" \
+  --target-dir "$home/target" >"$log" 2>&1; then
+  echo "krafter: the build failed; see $log" >&2
+  exit 1
+fi
+rm -rf "$lock"
+trap - EXIT INT TERM
+exec "$bin" "$@"

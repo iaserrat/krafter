@@ -69,15 +69,15 @@ step naming the finding that enables it. Rate by objective. Omit only if no find
 chain. Every row resolves to PROVEN, COULD-NOT-REPRODUCE, or BLOCKED(named reason) — never left
 NEEDS-DYNAMIC. A verdict above this line is invalid while any row is unresolved. If nothing reached
 critical/high, say "no critical/high findings to prove" and move on. The **Proof tool** column has
-teeth: name the exact `rtk` subcommand that produced the evidence. A row PROVEN by hand-rolled `curl`
-for a class that has an `rtk` subcommand does not pass — re-prove with the probe. `curl`/breakpoint is
-legitimate only for a class `rtk` does not cover, a destructive sink (breakpoint), or no-binary +
+teeth: name the exact `krafter red-team` subcommand that produced the evidence. A row PROVEN by hand-rolled `curl`
+for a class that has an `krafter red-team` subcommand does not pass — re-prove with the probe. `curl`/breakpoint is
+legitimate only for a class `krafter red-team` does not cover, a destructive sink (breakpoint), or no-binary +
 no-`cargo`; state which in the row.>
 
 | Finding / chain | Class | Proof tool | Outcome | Evidence / blocker |
 |---|---|---|---|---|
-| #1 / Chain A | BOLA (API1) | `rtk sweep --compare b` | PROVEN | A read B's record (200); anon 401 — req/resp below |
-| #4 | Mass assignment (API3) | `rtk bopla --field is_admin=true` | COULD-NOT-REPRODUCE | field rejected locally; prod config may differ |
+| #1 / Chain A | BOLA (API1) | `krafter red-team sweep --compare b` | PROVEN | A read B's record (200); anon 401 — req/resp below |
+| #4 | Mass assignment (API3) | `krafter red-team bopla --field is_admin=true` | COULD-NOT-REPRODUCE | field rejected locally; prod config may differ |
 | #6 | RCE (injection) | breakpoint at exec sink | BLOCKED | no local instance boots (missing service creds) |
 
 ## Findings
@@ -112,7 +112,7 @@ exploitable, say "nothing to fix" and stop; don't manufacture work.>
 
 - **Class**: <e.g. BOLA / API1:2023>
 - **Location**: `path/to/file:NN` (entry) -> `path/to/sink:NN` (sink)
-- **Confirmed by**: black box | white box | dynamic — for dynamic, name the proof grade the toolkit emits where it applies: `dynamic (cross_user_proven via sweep)` | `dynamic (mass-assignment persisted via bopla)` | `dynamic (live PoC)`
+- **Confirmed by**: black box | white box | dynamic — for dynamic, name the proof grade `krafter red-team` emits where it applies: `dynamic (cross_user_proven via sweep)` | `dynamic (mass-assignment persisted via bopla)` | `dynamic (live PoC)`
 - **Reachability**: <lowest-privileged actor who can trigger it, and the input they control>
 - **Chains with**: <Finding #s this composes with, and into which kill chain — or "standalone">
 
@@ -146,7 +146,7 @@ written exploit-first.
 ## Kill chains
 
 > **Chain A — any authenticated user → full records table** · Critical (any authenticated user)
-> 1. Call the list endpoint, whose JSON leaks each record's owner id — surfaced automatically by `rtk sweep` as exposed/sensitive fields (the id-harvest feed) → enabled by Finding #2 (excessive data exposure).
+> 1. Call the list endpoint, whose JSON leaks each record's owner id — surfaced automatically by `krafter red-team sweep` as exposed/sensitive fields (the id-harvest feed) → enabled by Finding #2 (excessive data exposure).
 > 2. Replay the detail endpoint substituting each harvested id; no ownership check serves every row → enabled by Finding #1 (BOLA).
 > 3. Objective reached: the attacker enumerates and exfiltrates the entire records table from one low-privilege account.
 > Proven by: dynamic — seeded user A read seeded user B's record (Finding #1 PoC) after harvesting B's id from the list response (Finding #2).

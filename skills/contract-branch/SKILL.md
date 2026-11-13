@@ -3,7 +3,7 @@ name: contract-branch
 description: >-
   Evidence-backed, deterministic breaking-change review of a git branch's changes in whatever repository
   the skill is invoked from. Whether a change "breaks callers" is a judgement; this skill makes the
-  EVIDENCE deterministic: a bundled Rust tool (ctk), built on tree-sitter, extracts the public contract
+  EVIDENCE deterministic: a bundled Rust tool (krafter contract), built on tree-sitter, extracts the public contract
   surface (every public function, method, type, field, variant, constant, and alias, with normalized,
   formatter-proof signatures and visibility) across Rust, TypeScript/JavaScript, Python, and Go at the base
   and at the branch head, diffs them, and emits reason-coded candidates — REMOVED, REMOVED_DEPRECATED,
@@ -23,12 +23,12 @@ is a judgement — but the _evidence_ you judge from does not have to be. This s
 compatibility claim in a deterministic signature diff, so the review is reproducible in a PR instead of a
 wall of "this might break something".
 
-The bundled Rust tool **`ctk`** computes the facts: the public contract surface at the base ref and at the
+The bundled Rust tool **`krafter contract`** computes the facts: the public contract surface at the base ref and at the
 branch head, and the reason-coded diff between them. Your job is to turn those into a small set of
 high-conviction findings — each anchored to a `before → after` signature at `file:line` — and a single
-semver call. **No measurement, no finding** — anything you cannot tie to a `ctk` candidate is a "consider".
+semver call. **No measurement, no finding** — anything you cannot tie to a `krafter contract` candidate is a "consider".
 
-This skill is **repo-agnostic**. `ctk` reads a public contract from Rust, TypeScript/JavaScript, Python,
+This skill is **repo-agnostic**. `krafter contract` reads a public contract from Rust, TypeScript/JavaScript, Python,
 and Go (parsing each with tree-sitter); it reports anything else as unmeasured rather than guessing.
 
 ## Core directive
@@ -42,17 +42,17 @@ Hold this the entire time:
 
 ## Rules of engagement (the determinism discipline)
 
-1. **No measurement, no finding.** Every finding cites a `ctk` candidate: a reason code + `file:line` + the
+1. **No measurement, no finding.** Every finding cites a `krafter contract` candidate: a reason code + `file:line` + the
    `before`/`after` signature. If you cannot, it is a "consider", filed separately.
 2. **Codes, not verdicts.** `SIGNATURE_CHANGED` means the signature moved — _you_ decide whether it is
    genuinely source-breaking (a removed param) or compatible (a param rename for positional callers, a
    widened type). The tool surfaces candidates deterministically; the breaking call is yours.
-3. **Reproducible over clever.** Same branch + same base → same findings. `ctk` is deterministic and
+3. **Reproducible over clever.** Same branch + same base → same findings. `krafter contract` is deterministic and
    formatter-proof (reformatting, reordering, body rewrites never flag). State the base ref you measured.
-4. **Honour the honesty flags.** `ctk` reports `unmeasured` files (a language it has no contract rule for,
+4. **Honour the honesty flags.** `krafter contract` reports `unmeasured` files (a language it has no contract rule for,
    e.g. Go/C/C++) and `parse_ok=false`. Never present "no breaking changes" as a guarantee over files the
    tool could not read — say what was and wasn't measured.
-5. **Mind the scope limits.** `ctk` measures functions, methods, types, fields, variants, constants, and
+5. **Mind the scope limits.** `krafter contract` measures functions, methods, types, fields, variants, constants, and
    aliases across the four languages. It does **not** resolve types (a changed param *type* is flagged as
    `SIGNATURE_CHANGED`; you judge source-compatibility), and a few constructs are known gaps — Rust
    trait-*impl* methods, a `pub` member of a private type, Go multi-name const specs, TS `export { x }`
@@ -85,7 +85,7 @@ BASE=${BASE:-$(git -C "$REPO" rev-parse --verify -q main >/dev/null && echo main
 
 Discover, in roughly this order:
 
-1. **Stack** — languages of the diff (`ctk` reads contracts from Rust, TS/JS, Python, Go; note any the
+1. **Stack** — languages of the diff (`krafter contract` reads contracts from Rust, TS/JS, Python, Go; note any the
    diff touches that it cannot, e.g. Go/C/C++ — those need manual review).
 2. **What counts as public _here_** — is this a published library/crate/package with external consumers
    (every exported symbol is a contract), an internal service (only the wire/API boundary matters), or an
@@ -95,10 +95,12 @@ Discover, in roughly this order:
 3. **Existing API surface** — where the public API lives (a `lib.rs`, an `index.ts`, a package's `__init__`),
    so you can tell a genuine contract from an incidentally-`pub` helper.
 
-Build the toolkit once (needs Rust; see `toolkit/README.md`):
+Provision the `krafter` binary once (needs Rust; the plugin puts `krafter` on PATH). The first call
+builds it from the plugin's source into `~/.krafter` and takes a few minutes, so give it a 10-minute
+timeout; later calls start instantly:
 
 ```bash
-test -x toolkit/target/release/ctk || (cd toolkit && make setup)   # idempotent: skips the rebuild if already built
+krafter --version
 ```
 
 Record the target/scope and the "what is public here" call in two or three lines — it becomes the report
@@ -111,18 +113,18 @@ git -C "$REPO" fetch -q origin "$BASE" 2>/dev/null || true
 git -C "$REPO" diff --stat "origin/$BASE...HEAD" 2>/dev/null || git -C "$REPO" diff --stat "$BASE...HEAD"
 ```
 
-If the branch touches no source in a language `ctk` reads a contract from, say so and fall back to a manual
+If the branch touches no source in a language `krafter contract` reads a contract from, say so and fall back to a manual
 contract review (or stop). Otherwise, note the changed source files and languages.
 
-## Phase 2 — Measure with `ctk` (the deterministic core)
+## Phase 2 — Measure with `krafter contract` (the deterministic core)
 
-Run from the repo root. `ctk` discovers the repo and base itself; override with `--repo` / `--base`.
+Run from the repo root. `krafter contract` discovers the repo and base itself; override with `--repo` / `--base`.
 
 **`assess` is the spine.** It diffs the branch's public contract against the base and emits the ranked,
 reason-coded candidates plus the overall semver impact:
 
 ```bash
-toolkit/target/release/ctk --base "$BASE" assess
+krafter contract --base "$BASE" assess
 ```
 
 Read the result top to bottom:
@@ -152,8 +154,8 @@ Drill into a specific file's contract on either side with the building block whe
 surface (e.g. to confirm an incidentally-`pub` helper vs a real API symbol):
 
 ```bash
-toolkit/target/release/ctk surface --paths path/to/api.rs   # working-tree (head) surface
-git show "$BASE:path/to/api.rs" > /tmp/base.rs && ctk surface --paths /tmp/base.rs   # base surface
+krafter contract surface --paths path/to/api.rs   # working-tree (head) surface
+git show "$BASE:path/to/api.rs" > /tmp/base.rs && krafter contract surface --paths /tmp/base.rs   # base surface
 ```
 
 ## Phase 3 — Judge: turn candidates into findings and one semver call
@@ -178,10 +180,10 @@ the taxonomy (each reason code → what to check → typical migration).
 Write to `contract-<branch>-<date>.md` in the repo root (offer the path; do not commit). Follow
 `references/report-template.md`. Lead with the semver call. Every finding carries:
 
-- **The measurement** — the `ctk` candidate: reason code, `before → after` signature, `file:line`. The spine.
+- **The measurement** — the `krafter contract` candidate: reason code, `before → after` signature, `file:line`. The spine.
 - **The judgement** — does this break a real caller here, and why (2-3 sentences).
 - **Migration** — what a caller changes, or the deprecation path instead of a hard break.
-- **Confidence** — `MEASURED` (ctk-backed) vs `CONSIDER` (judgement-only: an unmeasured-language file, or
+- **Confidence** — `MEASURED` (krafter-backed) vs `CONSIDER` (judgement-only: an unmeasured-language file, or
   one of the known gaps — a Rust trait-impl method, a `pub` member of a private type) — keep these visibly
   separate.
 

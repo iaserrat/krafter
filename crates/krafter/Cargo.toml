@@ -1,0 +1,164 @@
+[package]
+name = "krafter"
+description = "One binary for the krafter skills: quality, contract and red-team toolkits"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+clap.workspace = true
+anyhow.workspace = true
+quality.workspace = true
+contract.workspace = true
+redteam.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true
+tiny_http.workspace = true
+
+# Each suite keeps its own `common/` helpers, so test targets are listed by path
+# instead of auto-discovered from tests/*.rs.
+
+[[test]]
+name = "quality_assess"
+path = "tests/quality/assess.rs"
+
+[[test]]
+name = "quality_calibrate"
+path = "tests/quality/calibrate.rs"
+
+[[test]]
+name = "quality_coupling"
+path = "tests/quality/coupling.rs"
+
+[[test]]
+name = "quality_delta"
+path = "tests/quality/delta.rs"
+
+[[test]]
+name = "quality_determinism"
+path = "tests/quality/determinism.rs"
+
+[[test]]
+name = "quality_dup"
+path = "tests/quality/dup.rs"
+
+[[test]]
+name = "quality_hotspot"
+path = "tests/quality/hotspot.rs"
+
+[[test]]
+name = "quality_metrics"
+path = "tests/quality/metrics.rs"
+
+[[test]]
+name = "contract_assess"
+path = "tests/contract/assess.rs"
+
+[[test]]
+name = "contract_deprecation"
+path = "tests/contract/deprecation.rs"
+
+[[test]]
+name = "contract_determinism"
+path = "tests/contract/determinism.rs"
+
+[[test]]
+name = "contract_formatting"
+path = "tests/contract/formatting.rs"
+
+[[test]]
+name = "contract_gate"
+path = "tests/contract/gate.rs"
+
+[[test]]
+name = "contract_languages"
+path = "tests/contract/languages.rs"
+
+[[test]]
+name = "contract_surface"
+path = "tests/contract/surface.rs"
+
+[[test]]
+name = "contract_typelevel"
+path = "tests/contract/typelevel.rs"
+
+[[test]]
+name = "red_team_bopla"
+path = "tests/red_team/bopla.rs"
+
+[[test]]
+name = "red_team_callback"
+path = "tests/red_team/callback.rs"
+
+[[test]]
+name = "red_team_cors"
+path = "tests/red_team/cors.rs"
+
+[[test]]
+name = "red_team_discover"
+path = "tests/red_team/discover.rs"
+
+[[test]]
+name = "red_team_fuzz"
+path = "tests/red_team/fuzz.rs"
+
+[[test]]
+name = "red_team_fuzz_feedback"
+path = "tests/red_team/fuzz_feedback.rs"
+
+[[test]]
+name = "red_team_fuzz_inject"
+path = "tests/red_team/fuzz_inject.rs"
+
+[[test]]
+name = "red_team_fuzz_oracle"
+path = "tests/red_team/fuzz_oracle.rs"
+
+[[test]]
+name = "red_team_gql"
+path = "tests/red_team/gql.rs"
+
+[[test]]
+name = "red_team_headers"
+path = "tests/red_team/headers.rs"
+
+[[test]]
+name = "red_team_jwt"
+path = "tests/red_team/jwt.rs"
+
+[[test]]
+name = "red_team_matrix"
+path = "tests/red_team/matrix.rs"
+
+[[test]]
+name = "red_team_params"
+path = "tests/red_team/params.rs"
+
+[[test]]
+name = "red_team_race"
+path = "tests/red_team/race.rs"
+
+[[test]]
+name = "red_team_recon"
+path = "tests/red_team/recon.rs"
+
+[[test]]
+name = "red_team_sign"
+path = "tests/red_team/sign.rs"
+
+[[test]]
+name = "red_team_smuggle"
+path = "tests/red_team/smuggle.rs"
+
+[[test]]
+name = "red_team_sweep"
+path = "tests/red_team/sweep.rs"
+
+[[test]]
+name = "red_team_timing"
+path = "tests/red_team/timing.rs"

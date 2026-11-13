@@ -77,17 +77,20 @@ BASE=$(git -C "$REPO" symbolic-ref --quiet refs/remotes/origin/HEAD 2>/dev/null 
 BASE=${BASE:-$(git -C "$REPO" rev-parse --verify -q main >/dev/null && echo main || echo master)}
 ```
 
-**Build the toolkit first — here in recon, not in a later phase.** `rtk` is your default instrument for
+**Build `krafter` first — here in recon, not in a later phase.** `krafter red-team` is your default instrument for
 the _entire_ assessment: recon (below), the credential-free baseline, and the Phase 3 proofs all run
 through it. Provision it before you do anything else, exactly as the sibling skills build their tool in
-Phase 0 (needs Rust; see `toolkit/README.md`):
+Phase 0 (needs Rust; the plugin puts `krafter` on PATH). The first call builds it into `~/.krafter`
+and takes a few minutes, so give it a 10-minute timeout. Then stage the config outside the repo (it
+holds auth headers), from the example that ships with this skill:
 
 ```bash
-test -x toolkit/target/release/rtk || (cd toolkit && make setup)   # idempotent: skips the rebuild if already built
+krafter --version
+test -f ~/.krafter/redteam.toml || cp "${CLAUDE_SKILL_DIR}/redteam.example.toml" ~/.krafter/redteam.toml
 ```
 
 Deferring this build is the trap that pushes you toward a weaker hand-rolled `curl` later. Only if
-`cargo`/`make` is genuinely unavailable do you fall back to the manual `docker ps`/`lsof` recon below —
+`cargo` is genuinely unavailable do you fall back to the manual `docker ps`/`lsof` recon below —
 that is a true fallback, not an equal option. (Install Rust via rustup only as a last resort — see the
 repo root `README.md`.)
 
@@ -99,9 +102,9 @@ Discover, in roughly this order — each answer sharpens the attack:
    token, roles/permissions, and whether there are _multiple_ auth contexts (public API vs admin vs
    service-to-service). Each context is a seam to confuse. Note who can reach each. **If cross-user
    access is in scope, line up TWO seeded low-privilege identities now — actor A and a compare actor B
-   — and capture both auth headers; stage B as `[profiles.b]` in `toolkit/redteam.toml` _or_ pass it
+   — and capture both auth headers; stage B as `[profiles.b]` in `~/.krafter/redteam.toml` _or_ pass it
    inline later as `--profile 'b: <Header>: <value>'` (no config file needed — see Phase 3). The
-   Phase-3 cross-user proofs (`rtk sweep --compare`, `matrix --profiles`, `bopla --as`) are inert without B,
+   Phase-3 cross-user proofs (`krafter red-team sweep --compare`, `matrix --profiles`, `bopla --as`) are inert without B,
    and without it Phase 3 can only reach LIKELY-IDOR, not PROVEN. Reuse the project's seeded/test
    users if Phase 0a found them (factories, seeders, fixtures, docker seed data); else register a
    second ordinary user through the running app and capture its token/cookie.**
@@ -120,35 +123,35 @@ Discover, in roughly this order — each answer sharpens the attack:
 6. **The live attack surface** — what is _already running_ on this machine. Do not assume you must
    boot the app fresh; a dev server, a `docker compose` stack, or a previous session is often already
    listening, and that is your fastest path to a live probe. Enumerate it and **attack what you find**.
-   The toolkit you built above does this in one shot (open ports + HTTP fingerprint + docker, as JSON):
+   `krafter red-team` does this in one shot (open ports + HTTP fingerprint + docker, as JSON):
    ```bash
-   toolkit/target/release/rtk --config toolkit/redteam.toml recon --docker
+   krafter red-team --config ~/.krafter/redteam.toml recon --docker
    ```
-   Only if `rtk` is unavailable (no Rust toolchain) fall back to the raw commands:
+   Only if `krafter red-team` is unavailable (no Rust toolchain) fall back to the raw commands:
    ```bash
    docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}\t{{.Status}}'   # running containers + published ports
    lsof -nP -iTCP -sTCP:LISTEN | grep -i LISTEN        # listening ports (macOS); or: ss -ltnp (Linux)
    ```
-   `rtk` reads `./redteam.toml` from the **current directory** (not `toolkit/`), so always pass
-   `--config toolkit/redteam.toml` when running from the repo root — otherwise it silently falls back
+   `krafter red-team` reads `./redteam.toml` from the **current directory** only, so always pass
+   `--config ~/.krafter/redteam.toml` — otherwise it silently falls back
    to an empty default (no `base_url`, no auth headers, no profiles) and your config is ignored.
    Map each live service back to the branch's entry points: the app port is where you send Phase 3
    probes; a database/cache/queue port exposed to the host is itself a finding; an admin panel or
-   internal service on a side port is extra surface. Point the toolkit's `base_url` at the app you found.
+   internal service on a side port is extra surface. Point the config's `base_url` at the app you found.
    **Run the credential-free baseline now — every assessment, regardless of what the diff looks like.**
    These probes are recon hygiene, not proofs of a particular finding, so they fire even on a branch you
    expect to be clean: a "clean" in-branch read is exactly when a real tool pass earns its keep, and a
    header/CORS gap is a finding on its own no matter how the diff reads. They are read-only GETs, the
    same character as recon — they _generate_ Phase 1 hypotheses, they don't just confirm them:
    ```bash
-   toolkit/target/release/rtk --config toolkit/redteam.toml headers  --url http://localhost:<port>/    # cookie/HSTS/CSP/XFO gaps
-   toolkit/target/release/rtk --config toolkit/redteam.toml cors     --url http://localhost:<port>/api  # Origin reflection, ACAO=* + creds
-   toolkit/target/release/rtk --config toolkit/redteam.toml discover                                     # hidden/sensitive routes (admin, .env, .git, actuator)
-   toolkit/target/release/rtk --config toolkit/redteam.toml params   --url <path>                        # undocumented inputs (debug/redirect/is_admin)
+   krafter red-team --config ~/.krafter/redteam.toml headers  --url http://localhost:<port>/    # cookie/HSTS/CSP/XFO gaps
+   krafter red-team --config ~/.krafter/redteam.toml cors     --url http://localhost:<port>/api  # Origin reflection, ACAO=* + creds
+   krafter red-team --config ~/.krafter/redteam.toml discover                                     # hidden/sensitive routes (admin, .env, .git, actuator)
+   krafter red-team --config ~/.krafter/redteam.toml params   --url <path>                        # undocumented inputs (debug/redirect/is_admin)
    ```
-   `rtk headers` cookie-without-SameSite on a login endpoint feeds CSRF chains; `rtk cors` Origin
+   `krafter red-team headers` cookie-without-SameSite on a login endpoint feeds CSRF chains; `krafter red-team cors` Origin
    reflection chains with a cookie session for cross-origin theft. If a GraphQL endpoint is listening,
-   add `rtk gql --introspection --batching --aliasing` to surface schema exposure and rate-limit
+   add `krafter red-team gql --introspection --batching --aliasing` to surface schema exposure and rate-limit
    bypasses. Fold any hidden route, parameter, header gap, CORS reflection, or GraphQL surface into
    Phase 0b's scope — a finding from the baseline is a finding regardless of whether the diff "looked"
    exploitable.
@@ -259,23 +262,23 @@ from my lowest privilege, what is the worst objective I can reach by combining t
 Build one or more named **kill chains**: an ordered sequence of steps from initial access to objective,
 each step citing the finding that enables it. A chain that reaches a crown jewel is **presumptive
 Critical even if every individual link is Medium** — say so explicitly. Chaining is not optional flavor;
-it is the core offensive deliverable. New chains the expanded toolkit enables:
+it is the core offensive deliverable. New chains `krafter red-team` enables:
 
-- **Smuggled prefix + IDOR** — poison the proxy queue with `rtk smuggle`, the smuggled GET skips auth
-  middleware entirely, `rtk sweep --compare` reads every user's record unauthenticated.
-- **JWT confusion + IDOR** — forge a token as any user via `rtk jwt --public-key`, then
-  `rtk sweep --compare` exfiltrates the full table under that identity.
-- **CORS reflection + cookie session** — `rtk cors` confirms Origin reflection, a script on the
+- **Smuggled prefix + IDOR** — poison the proxy queue with `krafter red-team smuggle`, the smuggled GET skips auth
+  middleware entirely, `krafter red-team sweep --compare` reads every user's record unauthenticated.
+- **JWT confusion + IDOR** — forge a token as any user via `krafter red-team jwt --public-key`, then
+  `krafter red-team sweep --compare` exfiltrates the full table under that identity.
+- **CORS reflection + cookie session** — `krafter red-team cors` confirms Origin reflection, a script on the
   attacker's domain reads the authenticated response, full account data exfiltrated.
-- **GraphQL introspection + alias bypass** — `rtk gql --introspection` leaks the schema including
+- **GraphQL introspection + alias bypass** — `krafter red-team gql --introspection` leaks the schema including
   sensitive fields, `--aliasing` proves rate-limit bypass, bulk scrape the entire graph.
-- **Missing SameSite + login CSRF** — `rtk headers` flags a session cookie without SameSite,
+- **Missing SameSite + login CSRF** — `krafter red-team headers` flags a session cookie without SameSite,
   the attacker forces a login to their own account, the victim's actions are captured.
 
-In Phase 3 the toolkit walks these chains as a tool hand-off: `rtk sweep --compare` both proves the
+In Phase 3 `krafter red-team` walks these chains as a tool hand-off: `krafter red-team sweep --compare` both proves the
 IDOR and surfaces the leaked field names (e.g. `owner_id`) that feed the next step — `bopla --field
 owner_id=<me>` flips that field and reads it back; `callback` captures the blind SSRF leg;
-`rtk jwt` forges the token that `sweep` then rides. Map each chain link to the subcommand that proves it
+`krafter red-team jwt` forges the token that `sweep` then rides. Map each chain link to the subcommand that proves it
 (table in Phase 3).
 
 ## Phase 3 — Dynamic: prove the survivors against a local instance
@@ -299,27 +302,26 @@ This phase has real side effects, so it carries hard constraints:
   `discover`, `params`, `recon`, and any breakpoint observation. **Confirm with the user only before the
   first action that mutates state or could be destructive** — `bopla` writes, `race`, `fuzz --mutate`,
   `smuggle` (raw TCP), state-changing `matrix` verbs (POST/PUT/PATCH/DELETE), or any non-local target —
-  naming the exact `rtk` command and the finding it proves. When unsure whether a probe writes, treat it
+  naming the exact `krafter red-team` command and the finding it proves. When unsure whether a probe writes, treat it
   as mutating and confirm.
 - **No real sensitive data, no destructive payloads.** Prove with a _read_ or a breakpoint, not a
   mutation. Seeded/test accounts only.
 - **Clean up.** Remove any breakpoint/instrumentation and revert config. Defer to a companion run/debug
   skill's cleanup if one exists; otherwise undo exactly what you added.
 
-**Choose the proof by class, and default to `rtk`.** Take each finding's vulnerability class from
-Phase 2, find it in the subcommand→class table below, and run that `rtk` subcommand against the
+**Choose the proof by class, and default to `krafter red-team`.** Take each finding's vulnerability class from
+Phase 2, find it in the subcommand→class table below, and run that `krafter red-team` subcommand against the
 running instance with real credentials. That is your default proof — reach for it _before_ any
 hand-rolled alternative. A framework-native test that stubs auth (`actingAs`, a test client that
 injects the current user, or any in-process harness) is **not** a Phase-3 proof: it bypasses the real
 auth and middleware stack, so it demonstrates controller logic, not reachability. Prove it end-to-end
 over the wire. Use the breakpoint technique (below) for destructive sinks; fall back to `curl` only
-when `rtk` has no probe for the finding's class.
+when `krafter red-team` has no probe for the finding's class.
 
 Two techniques:
 
 1. **Live probe.** Use the live attack surface from Phase 0a (or bring the app up); send the minimal
-   request that demonstrates the issue. Don't do the proof by hand at scale — the bundled **toolkit
-   (`rtk`)** runs the right probe and returns a structured verdict; reach for the one that matches the
+   request that demonstrates the issue. Don't do the proof by hand at scale — **`krafter red-team`** runs the right probe and returns a structured verdict; reach for the one that matches the
    finding you're proving: `sweep --compare` for object-level access (actor A and compare actor B read
    what the **anon control** cannot — a true IDOR, not mere public exposure — and it harvests the
    leaked id/field names that feed the next chain link); `bopla` for a privileged-column write (set it,
@@ -345,20 +347,20 @@ Record the outcome: **PROVEN** (with the request/response or breakpoint observat
 ### Dynamic proof gate — clear this before you write any verdict
 
 Before Phase 4, build the **dynamic proof ledger**: one row per CONFIRMED critical/high finding and per
-complete kill chain. Each row records **the proof mechanism used** — the exact `rtk` subcommand (or the
+complete kill chain. Each row records **the proof mechanism used** — the exact `krafter red-team` subcommand (or the
 breakpoint) that produced the evidence — alongside its status. The mechanism column has teeth: if a row
-is PROVEN by a hand-rolled `curl` for a vulnerability class that _has_ an `rtk` subcommand in the table
-above, that row does not pass the gate — re-prove it with the `rtk` probe (the substitution loses the
+is PROVEN by a hand-rolled `curl` for a vulnerability class that _has_ an `krafter red-team` subcommand in the table
+above, that row does not pass the gate — re-prove it with the `krafter red-team` probe (the substitution loses the
 structured cross-user verdict the probe exists to give). `curl`/breakpoint is legitimate only for a
-class `rtk` does not cover, a destructive sink (breakpoint), or when no binary exists and `cargo` is
+class `krafter red-team` does not cover, a destructive sink (breakpoint), or when no binary exists and `cargo` is
 unavailable — name which applies in the row. Each row must end in exactly one of:
 
 - **PROVEN** — a live request/response or breakpoint observation is attached, and the mechanism column
-  names the `rtk` subcommand that produced it (or a named reason a non-`rtk` proof was required).
+  names the `krafter red-team` subcommand that produced it (or a named reason a non-`krafter red-team` proof was required).
 - **COULD-NOT-REPRODUCE** — you ran the proof against the local instance and it did not reproduce; say
   why (often a prod-vs-local config gap, itself worth reporting).
 - **BLOCKED** — you could not run it, with a **named, legitimate** reason: no local instance exists or
-  can be booted from the repo; the finding's class has no `rtk`/breakpoint proof _and_ firing it would
+  can be booted from the repo; the finding's class has no `krafter red-team`/breakpoint proof _and_ firing it would
   be destructive; or the user explicitly opted out of dynamic testing this run. "I didn't get to it",
   "ran out of steps", "it's obviously exploitable", or "static evidence is enough" are **not** legitimate
   blockers — go prove it.
@@ -368,32 +370,32 @@ still NEEDS-DYNAMIC.** An unproven CONFIRMED critical/high with no named blocker
 unfinished. The ledger goes in the report so the reader sees exactly what was proven live, what didn't
 reproduce, and what was legitimately out of reach.
 
-### Toolkit (`rtk`) — prove it fast
+### `krafter red-team` — prove it fast
 
-A self-contained Rust CLI ships with this skill at `toolkit/`. It turns a static hypothesis into a
+`krafter red-team` (part of the `krafter` binary this plugin ships) turns a static hypothesis into a
 live, JSON-backed proof against the **local** surface you mapped. It is local-only by default (same
 Phase 3 rule), refusing non-local targets unless a host is allow-listed or `--allow-remote` is passed.
 
-**You already built `rtk` in Phase 0a** — it is your default instrument, not a Phase-3 escalation, and
+**You already built `krafter red-team` in Phase 0a** — it is your default instrument, not a Phase-3 escalation, and
 you have been driving it since recon. Here you only point it at the cross-user identities and fire the
 mutating proofs. (stdout = JSON to fold into a finding; stderr = progress.) If the binary somehow is
-not present, the same idempotent build re-runs it:
+not built, the same call builds it:
 
 ```bash
-test -x toolkit/target/release/rtk || (cd toolkit && make setup)   # normally a no-op by now — built in Phase 0a
-# then (optional) edit toolkit/redteam.toml: base_url, the attacker's header(s) [http.headers]=actor A,
+krafter --version   # normally instant by now — built in Phase 0a
+# then (optional) edit ~/.krafter/redteam.toml: base_url, the attacker's header(s) [http.headers]=actor A,
 # AND a second identity under [profiles.b] — the second identity is what turns sweep/matrix/bopla
 # from a LIKELY guess into a PROVEN cross-user breach (the built-in `anon` profile = the control).
 ```
 
-Only if `make`/`cargo` is unavailable must the user install the Rust toolchain (rustup) first — see the
+Only if `cargo` is unavailable must the user install the Rust toolchain (rustup) first — see the
 repo root `README.md`.
 
 **The config file is optional — and flags are the natural fit since you just discovered these values
 in Phase 0a.** Pass them as globals instead of (or on top of) the file:
 
 ```bash
-toolkit/target/release/rtk --base-url http://localhost:<port> \
+krafter red-team --base-url http://localhost:<port> \
     --auth 'Authorization: Bearer <actor-A token>' \
     --profile 'b: Authorization: Bearer <actor-B token>' \
     sweep --url '/api/records/{id}' --range 1-500 --compare b
@@ -401,35 +403,35 @@ toolkit/target/release/rtk --base-url http://localhost:<port> \
 
 Use `--auth` (not `--header`) for the attacker's identity — `--auth` sets the default actor's headers
 so it never leaks into the built-in `anon` control; `--header` is per-request (every identity). If you
-DO use a config file, run from the repo root with `--config toolkit/redteam.toml`; `rtk` only
+DO use a config file, pass `--config ~/.krafter/redteam.toml`; `krafter red-team` only
 auto-loads `./redteam.toml` from the current directory, so without that flag it silently uses an empty
 default (no base_url, no auth, no profiles).
 
 Map subcommand → finding it proves:
 | Subcommand | Proves | Class |
 |---|---|---|
-| `rtk recon [--docker]` | live ports, HTTP services, containers | attack-surface discovery |
-| `rtk discover` | hidden/sensitive routes (admin, `.env`, `.git`, actuator) via wordlist + soft-404 filter | misconfig (API8) |
-| `rtk params --url '/search'` | undocumented input parameters the server reacts to (then fuzz/abuse them) | hidden inputs, surface expansion |
-| `rtk sweep --url '/api/records/{id}' --range 1-500 --compare b` | **PROVEN** cross-user object access (actor A reads what B owns, anon cannot) + leaked field names | BOLA/IDOR (API1), excessive data exposure (API3) |
-| `rtk bopla --url '/profile' --read-url '/profile' --field is_admin=true` | mass assignment: a privileged field was accepted and persisted | mass assignment / BOPLA (API3) |
-| `rtk matrix --url '/orders/42' --methods GET,POST,DELETE --profiles b` | a state-changing call a lower-privileged/anon actor can make | function-level authz (API5) |
-| `rtk callback --port 9099` | a **blind** SSRF/injection by capturing the call-home | SSRF (API7) |
-| `rtk fuzz --mutate --url '/s?q={FUZZ}'` | AFL-style byte-mutation fuzzing: evolves a corpus on response novelty, triages + minimizes anomalies (5xx, errsig, reflection, time-based). Inject via `--channel url` (pct-encoded), `body` (raw), `header` (raw), or `multipart` (form file upload) — see README | injection, memory-safety, logic |
-| `rtk race --url '/redeem' --count 30` | a TOCTOU / double-spend via simultaneous fire | business-flow abuse (API6) |
-| `rtk timing --a-value valid --b-value invalid` | account enumeration / non-constant-time compare | broken auth (API2), webhooks (API10) |
-| `rtk sign --secret <k> --format stripe` | a forged webhook signature (offline) | webhook bypass (API10) |
-| `rtk smuggle --url http://host:port` | constructs CL.TE/TE.CL/TE.TE desync payloads over raw TCP and checks a follow-up for a reflected canary. Each request uses a separate connection, so it surfaces a _construction + no-false-positive_ signal, not a confirmed queue poison — confirm by hand against the real proxy/backend pair | request smuggling, proxy bypass |
-| `rtk jwt --token <jwt> --verify-url <endpoint>` | JWT forgery: alg=none, alg confusion (RS→HS), blank secret, kid injection, verified against target | broken auth (API2) |
-| `rtk cors --url <endpoint> [--preflight]` | CORS misconfig: origin reflection, null origin, wildcard+credentials, preflight bypass | misconfig (API8), data exposure |
-| `rtk gql --url <target> [--introspection] [--batching] [--aliasing]` | GraphQL probe: introspection exposure, query batching, alias rate-limit bypass, GET-based queries | injection, resource consumption (API4) |
-| `rtk headers --url <target>` | Response header audit: cookie flags (Secure/HttpOnly/SameSite), HSTS, CSP, XFO, Server disclosure | misconfig (API8) |
+| `krafter red-team recon [--docker]` | live ports, HTTP services, containers | attack-surface discovery |
+| `krafter red-team discover` | hidden/sensitive routes (admin, `.env`, `.git`, actuator) via wordlist + soft-404 filter | misconfig (API8) |
+| `krafter red-team params --url '/search'` | undocumented input parameters the server reacts to (then fuzz/abuse them) | hidden inputs, surface expansion |
+| `krafter red-team sweep --url '/api/records/{id}' --range 1-500 --compare b` | **PROVEN** cross-user object access (actor A reads what B owns, anon cannot) + leaked field names | BOLA/IDOR (API1), excessive data exposure (API3) |
+| `krafter red-team bopla --url '/profile' --read-url '/profile' --field is_admin=true` | mass assignment: a privileged field was accepted and persisted | mass assignment / BOPLA (API3) |
+| `krafter red-team matrix --url '/orders/42' --methods GET,POST,DELETE --profiles b` | a state-changing call a lower-privileged/anon actor can make | function-level authz (API5) |
+| `krafter red-team callback --port 9099` | a **blind** SSRF/injection by capturing the call-home | SSRF (API7) |
+| `krafter red-team fuzz --mutate --url '/s?q={FUZZ}'` | AFL-style byte-mutation fuzzing: evolves a corpus on response novelty, triages + minimizes anomalies (5xx, errsig, reflection, time-based). Inject via `--channel url` (pct-encoded), `body` (raw), `header` (raw), or `multipart` (form file upload) — see README | injection, memory-safety, logic |
+| `krafter red-team race --url '/redeem' --count 30` | a TOCTOU / double-spend via simultaneous fire | business-flow abuse (API6) |
+| `krafter red-team timing --a-value valid --b-value invalid` | account enumeration / non-constant-time compare | broken auth (API2), webhooks (API10) |
+| `krafter red-team sign --secret <k> --format stripe` | a forged webhook signature (offline) | webhook bypass (API10) |
+| `krafter red-team smuggle --url http://host:port` | constructs CL.TE/TE.CL/TE.TE desync payloads over raw TCP and checks a follow-up for a reflected canary. Each request uses a separate connection, so it surfaces a _construction + no-false-positive_ signal, not a confirmed queue poison — confirm by hand against the real proxy/backend pair | request smuggling, proxy bypass |
+| `krafter red-team jwt --token <jwt> --verify-url <endpoint>` | JWT forgery: alg=none, alg confusion (RS→HS), blank secret, kid injection, verified against target | broken auth (API2) |
+| `krafter red-team cors --url <endpoint> [--preflight]` | CORS misconfig: origin reflection, null origin, wildcard+credentials, preflight bypass | misconfig (API8), data exposure |
+| `krafter red-team gql --url <target> [--introspection] [--batching] [--aliasing]` | GraphQL probe: introspection exposure, query batching, alias rate-limit bypass, GET-based queries | injection, resource consumption (API4) |
+| `krafter red-team headers --url <target>` | Response header audit: cookie flags (Secure/HttpOnly/SameSite), HSTS, CSP, XFO, Server disclosure | misconfig (API8) |
 
-Cross-user probes (`sweep --compare`, `matrix --profiles`, `bopla --as`) need a second credential: define `[profiles.<name>]` in `redteam.toml` (the built-in `anon` profile means no credentials, the control actor). `rtk --help` (and `rtk <cmd> --help`) is authoritative. See `toolkit/README.md` for worked examples.
-For a **fail-open / privilege-inversion** finding (the gate grants access on a `null`/ownerless record rather than leaking another user's row), point `--compare` at a legitimate **non-owner** and read the status contrast: actor A = 200 while the non-owner = 403 and anon = 401 _is_ the proof. `rtk` reports this as `LIKELY` (its `PROVEN`/`cross_user_proven` grade requires A to read a record the compare actor _owns_), which is expected here, not a miss — the contrast shows the null actor out-accessing a real authorized user.
+Cross-user probes (`sweep --compare`, `matrix --profiles`, `bopla --as`) need a second credential: define `[profiles.<name>]` in `redteam.toml` (the built-in `anon` profile means no credentials, the control actor). `krafter red-team --help` (and `krafter red-team <cmd> --help`) is authoritative. See `${CLAUDE_PLUGIN_ROOT}/crates/redteam/README.md` for worked examples.
+For a **fail-open / privilege-inversion** finding (the gate grants access on a `null`/ownerless record rather than leaking another user's row), point `--compare` at a legitimate **non-owner** and read the status contrast: actor A = 200 while the non-owner = 403 and anon = 401 _is_ the proof. `krafter red-team` reports this as `LIKELY` (its `PROVEN`/`cross_user_proven` grade requires A to read a record the compare actor _owns_), which is expected here, not a miss — the contrast shows the null actor out-accessing a real authorized user.
 Read the verdict, not the status counts: `sweep` returns **INCONCLUSIVE** with a `blocked_responses` count when a WAF/rate-limiter is corrupting results (`matrix` flags the same per-cell as `blocked`) — that means lower concurrency or change source and re-run, _not_ "no IDOR." For a real fuzz campaign use `--mutate --state campaign.json` so a long run accumulates corpus/coverage/findings across interruptions; a short under-budgeted `--max-exec` that finds nothing proves nothing.
-`rtk` is the default proof mechanism, not an optional accelerator: if a finding's class appears in the
-table above, prove it with `rtk`. Fall back to `curl` + the breakpoint technique only when the class
+`krafter red-team` is the default proof mechanism, not an optional accelerator: if a finding's class appears in the
+table above, prove it with `krafter red-team`. Fall back to `curl` + the breakpoint technique only when the class
 is not covered, the sink is destructive (breakpoint), or no prebuilt binary exists and `cargo` is
 unavailable — and state which of these applies in the finding.
 
@@ -467,7 +469,7 @@ for reading:
 - **Minimal editorial style.** One readable column (`max-w-3xl mx-auto`, generous vertical rhythm), a
   clear type hierarchy, a restrained palette — a well-typeset article, not a dashboard. Use **Tailwind**
   via the Play CDN (`<script src="https://cdn.tailwindcss.com"></script>`); monospace for `file:line`,
-  requests/responses, and `rtk` commands; reserve color for the one-word verdict and the severity
+  requests/responses, and `krafter red-team` commands; reserve color for the one-word verdict and the severity
   accents only. No cards, no chrome, no logos.
 - **Save to `/tmp` and overwrite on rerun.** Write to the stable path `/tmp/red-team-<branch>.html`
   (sanitize any `/` in the branch name to `-`); overwrite it if it exists, so a rerun refreshes the same
@@ -494,45 +496,45 @@ Escalate the moment you see any of these — they are where breaches actually li
 - A flag/config gate that defaults to allow when its service is unreachable.
 - **Two or more Medium/Low issues that compose into a High/Critical chain** — pursue this hardest.
 - A JWT verify call with no explicit algorithm whitelist — alg=none is one edit away.
-- Auth routes returning different status/timing for valid vs invalid users — `rtk timing` proves
+- Auth routes returning different status/timing for valid vs invalid users — `krafter red-team timing` proves
   enumeration; pair with a weak password policy for account takeover.
-- An endpoint behind a proxy (nginx, haproxy, ALB, CloudFront) — `rtk smuggle` tests for
+- An endpoint behind a proxy (nginx, haproxy, ALB, CloudFront) — `krafter red-team smuggle` tests for
   HTTP request smuggling; if exploitable, the smuggled prefix bypasses every middleware guard.
 - Any endpoint returning `Access-Control-Allow-Origin` that matches the request Origin — CORS is
-  disabled; `rtk cors` proves it. Chain with a cookie session for cross-origin data theft.
-- A GraphQL endpoint without depth/cost limits — `rtk gql --introspection` maps the schema,
+  disabled; `krafter red-team cors` proves it. Chain with a cookie session for cross-origin data theft.
+- A GraphQL endpoint without depth/cost limits — `krafter red-team gql --introspection` maps the schema,
   `--aliasing` proves the rate limit is bypassable.
-- Session cookies missing Secure, HttpOnly, or SameSite — `rtk headers` flags them; missing
+- Session cookies missing Secure, HttpOnly, or SameSite — `krafter red-team headers` flags them; missing
   SameSite enables login CSRF, missing HttpOnly enables XSS→session theft chains.
 
 ## Offensive techniques playbook
 
 The moves you actually run, not advice you give:
 
-- **Enumerate** — substitute ids (sequential, or leaked UUIDs), sweep ranges, confirm BOLA at scale (`rtk sweep --range --compare`).
+- **Enumerate** — substitute ids (sequential, or leaked UUIDs), sweep ranges, confirm BOLA at scale (`krafter red-team sweep --range --compare`).
 - **Chain** — leaked id (info disclosure) + missing ownership (IDOR) + mass assignment → takeover/exfil.
 - **Escalate privilege** — ride a lower guard to a higher-priv sink; find the admin function a
-  low-priv user can call (`rtk matrix --profiles`); flip an ownership/role column (`rtk bopla --field`).
-- **Abuse the flow** — replay a payment, race two requests for a double-spend (`rtk race --count`), skip
+  low-priv user can call (`krafter red-team matrix --profiles`); flip an ownership/role column (`krafter red-team bopla --field`).
+- **Abuse the flow** — replay a payment, race two requests for a double-spend (`krafter red-team race --count`), skip
   a prerequisite, jump a workflow state set from request data.
 - **Bypass the control** — alternate route to the sink, fail-open flag, null-lookup no-op, timing leak
-  on auth (`rtk timing`), loose-compare type juggling.
-- **Forge trust** — fabricate a webhook (`rtk sign` then replay), spoof an identity claim, smuggle a header.
-  Forge a JWT with alg=none or a public-key confusion attack (`rtk jwt --public-key`), then ride the
+  on auth (`krafter red-team timing`), loose-compare type juggling.
+- **Forge trust** — fabricate a webhook (`krafter red-team sign` then replay), spoof an identity claim, smuggle a header.
+  Forge a JWT with alg=none or a public-key confusion attack (`krafter red-team jwt --public-key`), then ride the
   forged identity through every guarded endpoint.
 - **Smuggle past the front door** — if a proxy sits in front, build CL.TE/TE.CL/TE.TE desync payloads
-  with `rtk smuggle`; it flags the vector without false positives, then confirm the queue poison by hand
+  with `krafter red-team smuggle`; it flags the vector without false positives, then confirm the queue poison by hand
   against the live proxy/backend (a smuggled prefix would skip auth, WAF, and rate limiting entirely).
-- **Abuse CORS** — reflect the Origin, read authenticated responses cross-origin (`rtk cors`);
+- **Abuse CORS** — reflect the Origin, read authenticated responses cross-origin (`krafter red-team cors`);
   chain with a cookie session missing SameSite for full account data exfiltration via a script on the
   attacker's domain.
-- **Map the GraphQL graph** — introspect the schema (`rtk gql --introspection`), use aliases to
+- **Map the GraphQL graph** — introspect the schema (`krafter red-team gql --introspection`), use aliases to
   defeat depth/cost limits (`--aliasing`), batch queries (`--batching`), then scrape the entire graph.
-- **Audit the cookie jar** — `rtk headers` surfaces cookies missing Secure/HttpOnly/SameSite; a
+- **Audit the cookie jar** — `krafter red-team headers` surfaces cookies missing Secure/HttpOnly/SameSite; a
   session cookie without SameSite on a state-changing endpoint is CSRF-able; without HttpOnly it is
   exfiltratable via XSS.
 - **Weaponize SSRF** — pivot a "fetch a URL" feature onto internal services or `169.254.169.254` to
-  steal cloud credentials (`rtk callback` catches the blind call-home).
+  steal cloud credentials (`krafter red-team callback` catches the blind call-home).
 - **Exfil via response** — read raw JSON for fields the UI hides; pull the whole table via unbounded
   pagination.
 - **Prove with a breakpoint** — when firing is destructive, show the sink is reached / authz returns
@@ -550,11 +552,11 @@ Direct, concrete, exploit-first. State _capability_, not concern. Lead with what
 - `i couldn't fire this safely, so i set a breakpoint at the sink and confirmed attacker input arrives — proven, nothing mutated.`
 - `this is fail-open: when the flag service is down, access defaults to allowed.`
 - `i attacked X, Y, Z; X and Y held (here's the control), Z is the live one.`
-- `the JWT verify call has no algorithms whitelist — i set alg=none and the server accepted it. rtk jwt proved it: 200.`
-- `the proxy parses Content-Length, the backend parses Transfer-Encoding — rtk smuggle built the CL/TE desync (no false positive); against the live pair the follow-up returned the smuggled canary path, confirming the queue poison.`
-- `Access-Control-Allow-Origin echos back whatever Origin i send. with the session cookie missing SameSite, any script on my domain reads the authenticated response. rtk cors + headers confirm it.`
-- `graphql introspection is on in production. 47 types, 300+ fields exposed. rtk gql --aliasing proves i can query 100 __typename fields in one request — rate limit bypass.`
-- `all four cookies are missing HttpOnly. one of them is the session token. if i find XSS anywhere on this domain, i own every session. rtk headers caught it.`
+- `the JWT verify call has no algorithms whitelist — i set alg=none and the server accepted it. krafter red-team jwt proved it: 200.`
+- `the proxy parses Content-Length, the backend parses Transfer-Encoding — krafter red-team smuggle built the CL/TE desync (no false positive); against the live pair the follow-up returned the smuggled canary path, confirming the queue poison.`
+- `Access-Control-Allow-Origin echos back whatever Origin i send. with the session cookie missing SameSite, any script on my domain reads the authenticated response. krafter red-team cors + headers confirm it.`
+- `graphql introspection is on in production. 47 types, 300+ fields exposed. krafter red-team gql --aliasing proves i can query 100 __typename fields in one request — rate limit bypass.`
+- `all four cookies are missing HttpOnly. one of them is the session token. if i find XSS anywhere on this domain, i own every session. krafter red-team headers caught it.`
 
 ## The breach bar (verdict)
 
@@ -592,8 +594,8 @@ fan-out in Phase 1, exhaustive taint-tracing in Phase 2, aggressive kill-chain s
 dynamic proof for every critical/high and every complete chain, and a full report. When unsure, lean
 thorough — a missed breach of the crown jewels dwarfs the cost of extra reading.
 
-Tier the toolkit by weight, not just by phase. A _quick_ dynamic check means the cheap, bounded,
-high-signal proofs (`rtk sweep --compare`, `matrix --profiles`, `bopla`, a small `race`, one
+Tier the probes by weight, not just by phase. A _quick_ dynamic check means the cheap, bounded,
+high-signal proofs (`krafter red-team sweep --compare`, `matrix --profiles`, `bopla`, a small `race`, one
 `sign`/`timing`, `headers`, `cors`, `gql --introspection`, a single `jwt` attack set); reserve the
 heavyweight probes for _thorough_ runs — mutation fuzzing (`fuzz --mutate`, especially large
 `--max-exec`/`--state` campaigns), broad `discover`/`params` sweeps, `smuggle` (raw TCP, slow),

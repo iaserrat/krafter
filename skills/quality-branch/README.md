@@ -12,11 +12,11 @@ it does not fix.
 
 LLM code-quality review drifts run-to-run and is hard to defend in a PR ("this feels over-engineered").
 This skill borrows the structure of `red-team-branch`: the LLM does judgement, a deterministic Rust tool
-(`cqt`) provides the evidence. The discipline — *no measurement, no finding* — kills hallucinated and
+(`krafter quality`) provides the evidence. The discipline — *no measurement, no finding* — kills hallucinated and
 inconsistent findings and makes the review reproducible.
 
 It deliberately does **not** rank by absolute thresholds. Cyclomatic complexity correlates heavily with
-raw size and explains only a fraction of defect variance, so absolute cutoffs are folklore. `cqt` ranks by
+raw size and explains only a fraction of defect variance, so absolute cutoffs are folklore. `krafter quality` ranks by
 **branch deltas** (before→after) and **repo-relative percentiles**, both reproducible and defensible.
 
 ## Layout
@@ -24,33 +24,19 @@ raw size and explains only a fraction of defect variance, so absolute cutoffs ar
 | Path | What it is |
 |---|---|
 | `SKILL.md` | the methodology Claude follows (recon → scope → measure → judge → report) |
-| `references/smell-catalog.md` | quality smell classes, each mapped to the `cqt` signal that surfaces it |
+| `references/smell-catalog.md` | quality smell classes, each mapped to the `krafter quality` signal that surfaces it |
 | `references/report-template.md` | report skeleton + repo-relative severity rubric |
-| `toolkit/` | `cqt`, a self-contained Rust CLI that does the deterministic measuring |
-| `toolkit/README.md` | `cqt` command reference + worked examples |
+| `../../crates/quality/README.md` | `krafter quality` command reference + worked examples |
 
 ## Setup
 
-The skill itself needs no build — Claude reads `SKILL.md` and the references directly. The **toolkit**
-needs a one-time build.
+The skill itself needs no build: Claude reads `SKILL.md` and the references directly. The measuring
+is done by `krafter quality`, a subcommand group of the plugin's one `krafter` binary.
 
-### No prebuilt binary
-
-This repo ships **no compiled `cqt` binary** — build from source you can audit (`toolkit/target/` is
-gitignored). The metrics engine is a pinned commit of Mozilla's tree-sitter-based `rust-code-analysis`
-(the crates.io release is stale; master is maintained, so we pin a reviewed SHA).
-
-### Prerequisites
-
-- **Rust toolchain** (cargo + rustc) via [rustup](https://rustup.rs). A C compiler is needed once to build
-  the tree-sitter grammars.
-
-### Build
-
-```bash
-cd toolkit
-make setup        # verifies the toolchain, builds target/release/cqt
-```
+The plugin ships **no compiled binary**: `bin/krafter` builds it from this repo's source (which you can
+audit) into `~/.krafter` the first time a skill runs it. That build needs the **Rust toolchain** (cargo +
+rustc, via [rustup](https://rustup.rs)) and a C compiler for the tree-sitter grammars, and takes a few
+minutes once.
 
 ## Using the skill
 
@@ -59,17 +45,17 @@ make the code more complex?"*, *"where's the risky code in this PR?"*). The skil
 
 1. **Recon** — learn the stack and run the repo's own linters/conventions.
 2. **Scope** — pull the diff; note the changed source files.
-3. **Measure** — `cqt assess` joins the signals into ranked, reason-coded candidate findings (delta ×
-   repo-percentile × hotspot × biomarkers); `cqt dup` and `cqt coupling` add branch-introduced duplication
+3. **Measure** — `krafter quality assess` joins the signals into ranked, reason-coded candidate findings (delta ×
+   repo-percentile × hotspot × biomarkers); `krafter quality dup` and `krafter quality coupling` add branch-introduced duplication
    and missing co-change. Drill in with `calibrate`/`delta`/`hotspot`/`metrics`.
 4. **Judge** — decide which measured outliers are real problems here; write the fix.
 5. **Report** — ranked, measurement-cited findings with remediation pointers, closing with a clear,
    actionable summary (merge-readiness call + prioritized punch list).
 
-See `SKILL.md` for the methodology and `toolkit/README.md` for the `cqt` reference.
+See `SKILL.md` for the methodology and `../../crates/quality/README.md` for the `krafter quality` reference.
 
 ## Relationship to other skills
 
-`cqt` provides the deterministic measurement layer that judgement-heavy reviewers lack. Pair it with a
+`krafter quality` provides the deterministic measurement layer that judgement-heavy reviewers lack. Pair it with a
 strict maintainability reviewer (e.g. a "thermo-nuclear" code-quality skill) for qualitative restructuring
-ideas — `cqt` tells you *where* to point that review; the reviewer supplies the "code judo".
+ideas — `krafter quality` tells you *where* to point that review; the reviewer supplies the "code judo".

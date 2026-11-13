@@ -1,6 +1,6 @@
 # Breaking-Change Catalog
 
-A vocabulary of contract-change classes, each mapped to the **deterministic `ctk` reason code that surfaces
+A vocabulary of contract-change classes, each mapped to the **deterministic `krafter contract` reason code that surfaces
 a candidate** and the **judgement** needed to confirm it is a real break here. The reason code makes the
 candidate reproducible; you decide the true blast radius. Cite the `before → after` signature in every
 finding.
@@ -68,9 +68,9 @@ Ordered roughly by how strongly the code implies a break.
 
 ---
 
-## What ctk measures vs what to check by hand
+## What krafter contract measures vs what to check by hand
 
-`ctk` measures functions, methods, types, struct/Go fields, enum variants, constants, and aliases across
+`krafter contract` measures functions, methods, types, struct/Go fields, enum variants, constants, and aliases across
 Rust, TypeScript/JavaScript, Python, and Go — all of the above codes apply to them uniformly (a removed
 public field is `REMOVED Type::field`, a retyped field is `SIGNATURE_CHANGED`, a new variant is `ADDED`).
 
