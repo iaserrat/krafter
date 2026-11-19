@@ -17,7 +17,7 @@ fn args(read: bool) -> Vec<&'static str> {
 #[test]
 fn bopla_clears_preexisting_value() {
     let cfg = common::write_config(start_resource_server(true, true));
-    let v = common::run_rtk(&cfg, &args(true));
+    let v = common::run_red_team_mutating(&cfg, &args(true));
     assert_eq!(v["accepted_fields"].as_array().unwrap().len(), 0, "{v:#}");
 }
 
@@ -25,7 +25,7 @@ fn bopla_clears_preexisting_value() {
 #[test]
 fn bopla_clears_echo_only_server() {
     let cfg = common::write_config(start_resource_server(false, false));
-    let v = common::run_rtk(&cfg, &args(true));
+    let v = common::run_red_team_mutating(&cfg, &args(true));
     assert_eq!(v["accepted_fields"].as_array().unwrap().len(), 0, "{v:#}");
     assert!(
         v["verdict"]
@@ -41,7 +41,7 @@ fn bopla_clears_echo_only_server() {
 #[test]
 fn bopla_flags_persisting_server() {
     let cfg = common::write_config(start_resource_server(true, false));
-    let v = common::run_rtk(&cfg, &args(true));
+    let v = common::run_red_team_mutating(&cfg, &args(true));
     let accepted: Vec<&str> = v["accepted_fields"]
         .as_array()
         .unwrap()
@@ -62,7 +62,7 @@ fn bopla_flags_persisting_server() {
 #[test]
 fn bopla_inconclusive_without_read_url() {
     let cfg = common::write_config(start_resource_server(true, false));
-    let v = common::run_rtk(&cfg, &args(false));
+    let v = common::run_red_team_mutating(&cfg, &args(false));
     assert_eq!(v["accepted_fields"].as_array().unwrap().len(), 0, "{v:#}");
     assert_eq!(v["results"][0]["status"], "inconclusive", "{v:#}");
 }

@@ -12,17 +12,18 @@ use crate::cmd::{self, Ctx};
 use crate::engine;
 use crate::git;
 use anyhow::Result;
-use repo::HEAD_REF;
 use serde_json::json;
 use std::cmp::Ordering;
 
 pub fn run(_a: Args, ctx: &Ctx) -> Result<()> {
-    let changed = git::changed_files(&ctx.repo, &ctx.base)?;
+    let changed = git::changed_files(ctx)?;
+    let before_side = ctx.scope.before_side(&ctx.repo, &ctx.base)?;
+    let after_side = ctx.scope.after_side();
     let mut deltas = Vec::new();
     let mut analyzed = 0usize;
     for cf in &changed {
-        let before = cmd::functions_at(&ctx.repo, &ctx.base, &cf.old);
-        let after = cmd::functions_at(&ctx.repo, HEAD_REF, &cf.new);
+        let before = cmd::functions_on(&before_side, &ctx.repo, &cf.old);
+        let after = cmd::functions_on(&after_side, &ctx.repo, &cf.new);
         if !after.is_empty() {
             analyzed += 1;
         }
@@ -41,6 +42,8 @@ pub fn run(_a: Args, ctx: &Ctx) -> Result<()> {
     });
     cmd::emit(&json!({
         "command": "delta",
+        "schema": "krafter.quality.delta/v1",
+        "scope": ctx.scope.label(),
         "base": ctx.base,
         "changed_files": changed.len(),
         "files_analyzed": analyzed,

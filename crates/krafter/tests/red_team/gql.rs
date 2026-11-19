@@ -7,7 +7,7 @@ mod gql_fixtures;
 fn gql_does_not_false_positive_on_non_graphql_endpoint() {
     let port = common::start_server();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(
+    let v = common::run_red_team(
         &cfg,
         &[
             "gql",
@@ -34,7 +34,7 @@ fn gql_does_not_false_positive_on_non_graphql_endpoint() {
 fn gql_batch_array_of_errors_is_not_batching() {
     let port = gql_fixtures::start_fixture();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(
+    let v = common::run_red_team(
         &cfg,
         &[
             "gql",
@@ -57,7 +57,7 @@ fn gql_batch_array_of_errors_is_not_batching() {
 fn gql_flags_vulnerable_graphql_server() {
     let port = gql_fixtures::start_fixture();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(
+    let v = common::run_red_team(
         &cfg,
         &[
             "gql",

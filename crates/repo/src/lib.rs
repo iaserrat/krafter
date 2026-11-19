@@ -1,14 +1,21 @@
-//! Git access and the guarded source reader shared by the quality and contract
-//! commands. Thin `std::process` git wrappers (no git crate): every signal is a
-//! function of repo state, so the same repo yields the same numbers.
+//! Git access and the guarded source reader shared by the quality, contract and
+//! red-team commands. Thin `std::process` git wrappers (no git crate): every
+//! signal is a function of repo state, so the same repo yields the same numbers.
 
+pub mod accepted;
 mod base;
 mod blob;
 mod diff;
+pub mod id;
+mod scope;
+pub mod session;
+mod side;
 pub mod source;
 
 pub use blob::blob_at;
 pub use diff::{ChangedFile, changed_files};
+pub use scope::Scope;
+pub use side::Side;
 
 use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
@@ -17,32 +24,40 @@ use std::process::Command;
 /// Git ref for the branch tip measured against the base.
 pub const HEAD_REF: &str = "HEAD";
 
-/// The `--repo` / `--base` flags of a repo-scoped command group.
+/// The `--repo` / `--base` / `--scope` flags of a repo-scoped command group.
 #[derive(clap::Args)]
 pub struct Flags {
     /// Repo root (default: git toplevel of the current directory).
     #[arg(long, global = true)]
     pub repo: Option<PathBuf>,
 
-    /// Base ref to measure the branch against (default: origin/HEAD or main).
+    /// Base ref to measure the change against (default: origin/HEAD or main).
     #[arg(long, global = true)]
     pub base: Option<String>,
+
+    /// What to measure: worktree (default), staged, branch, session,
+    /// commit:<rev>, range:<a>..<b>, paths:<glob>, pr:<n>.
+    #[arg(long, global = true)]
+    pub scope: Option<String>,
 }
 
-/// Run context shared by every repo-scoped command: the repo root and the base
-/// ref the branch is measured against.
+/// Run context shared by every repo-scoped command: the repo root, the base ref
+/// the change is measured against, and the scope that names both sides.
 pub struct Ctx {
     pub repo: PathBuf,
     pub base: String,
+    pub scope: Scope,
 }
 
 impl Flags {
     /// Root: `--repo`, else `git rev-parse --show-toplevel`, else the cwd.
     /// Base: `--base`, else origin/HEAD, main, master, then "main" unchecked.
+    /// Scope: `--scope`, else worktree.
     pub fn resolve(self) -> Result<Ctx> {
         let repo = base::toplevel(self.repo)?;
         let base = self.base.unwrap_or_else(|| base::default_base(&repo));
-        Ok(Ctx { repo, base })
+        let scope = Scope::parse(self.scope.as_deref().unwrap_or("worktree"))?;
+        Ok(Ctx { repo, base, scope })
     }
 }
 

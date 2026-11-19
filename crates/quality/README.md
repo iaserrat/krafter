@@ -1,7 +1,7 @@
 # krafter quality — code-quality toolkit
 
 A self-contained Rust CLI that produces the **deterministic measurements** the
-`quality-branch` skill judges from. It computes per-function complexity,
+`krafter:quality` skill judges from. It computes per-function complexity,
 branch-scoped deltas, repo-relative percentiles, churn × complexity hotspots,
 duplication, temporal coupling, and a unified ranked candidate list. stdout is
 exactly one JSON document (parse it); stderr is human progress.
@@ -50,7 +50,7 @@ oversized/binary is reported as unmeasured, never as zero-complexity.
 The headline — one command joins every signal into ranked candidate findings:
 ```bash
 krafter quality --base main assess
-# -> { "command":"assess","schema":"cqt.assess/v1","base":"main","candidates":[
+# -> { "command":"assess","schema":"krafter.quality.assess/v2","base":"main","candidates":[
 #   { "path":"pay.rs","function":"process","start_line":40,"end_line":92,
 #     "direction":"regression","reasons":["COMPLEXITY_REGRESSION","REGRESSION_ABOVE_P95","COMPLEXITY_IN_HOTSPOT"],
 #     "before_cognitive":12.0,"after_cognitive":41.0,"delta_cognitive":29.0,
@@ -73,7 +73,7 @@ krafter quality calibrate
 Duplication the branch introduces (cross-file, Type-1 + Type-2):
 ```bash
 krafter quality --base main dup
-# -> { "command":"dup","schema":"cqt.dup/v1","scope":"branch",
+# -> { "command":"dup","schema":"krafter.quality.dup/v2","scope":"branch",
 #      "params":{"k":12,"min_tokens":50,"min_lines":5,"type2":true},
 #      "clone_groups":[ { "token_length":184,"line_length":41,
 #        "members":[{"path":"a.rs","start_line":12,"end_line":53},{"path":"b.rs","start_line":88,"end_line":129}] } ] }
@@ -82,7 +82,7 @@ krafter quality --base main dup
 Missing co-change ("you changed A but not B, which usually rides along"):
 ```bash
 krafter quality --base main coupling
-# -> { "command":"coupling","schema":"cqt.coupling/v1","scope":"branch",
+# -> { "command":"coupling","schema":"krafter.quality.coupling/v2","scope":"branch",
 #      "pairs":[ { "file_a":"auth/session.rs","file_b":"auth/token.rs",
 #        "shared_commits":28,"revs_a":31,"revs_b":34,"degree":0.9032,
 #        "status":"missed","anchor":"auth/session.rs" } ] }

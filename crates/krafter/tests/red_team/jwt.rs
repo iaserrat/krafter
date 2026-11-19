@@ -4,7 +4,7 @@ mod common;
 fn jwt_parses_and_generates_attacks() {
     let port = common::start_server();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(
+    let v = common::run_red_team(
         &cfg,
         &[
             "jwt",

@@ -1,0 +1,86 @@
+{
+  "description": "krafter: route review requests to the matching skill, report measured problems after edits, gate commits, pushes and PRs.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/krafter\" hook session-start",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/krafter\" hook user-prompt",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/krafter\" hook post-edit",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/krafter\" hook post-commit",
+            "if": "Bash(git*commit*)",
+            "asyncRewake": true,
+            "rewakeMessage": "krafter checked the commit and found problems. Address or acknowledge them, then continue with the user's request:",
+            "rewakeSummary": "krafter found problems in the commit",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/krafter\" hook pre-push",
+            "if": "Bash(git push*)",
+            "statusMessage": "krafter: checking the branch before push",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/krafter\" hook pre-push",
+            "if": "Bash(gh pr create*)",
+            "statusMessage": "krafter: checking the branch before the PR",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/krafter\" hook stop",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

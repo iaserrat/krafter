@@ -1,0 +1,14 @@
+[
+  {"query": "is this branch ready to merge?", "should_trigger": true},
+  {"query": "before I open the PR, can you check my changes for anything that would get it bounced", "should_trigger": true},
+  {"query": "run a final check on feat/invoices, I want to ship it today", "should_trigger": true},
+  {"query": "anything wrong with what I've got so far before I push?", "should_trigger": true},
+  {"query": "pre-merge check please, base is develop", "should_trigger": true},
+  {"query": "can we release this or is something going to blow up", "should_trigger": true},
+  {"query": "PR 431 — good to merge?", "should_trigger": true},
+  {"query": "sanity check the diff before I commit", "should_trigger": true},
+  {"query": "write a commit message for these changes", "should_trigger": false},
+  {"query": "open a PR for this branch", "should_trigger": false},
+  {"query": "how do I squash the last three commits", "should_trigger": false},
+  {"query": "merge main into my branch and fix the conflicts", "should_trigger": false}
+]

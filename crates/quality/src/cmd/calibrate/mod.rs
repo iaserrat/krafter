@@ -21,6 +21,7 @@ pub fn run(_a: Args, ctx: &Ctx) -> Result<()> {
     }
     cmd::emit(&json!({
         "command": "calibrate",
+        "schema": "krafter.quality.calibrate/v1",
         "files_analyzed": files.len(),
         "functions": cognitive.len(),
         "cognitive": stats::distribution(cognitive),

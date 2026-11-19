@@ -4,6 +4,8 @@ pub mod coupling;
 pub mod delta;
 pub mod dup;
 pub mod hotspot;
+pub mod languages;
+pub mod lint;
 pub mod metrics;
 
 use crate::engine::{self, FileAnalysis, FunctionMetrics, scan::Job};
@@ -27,11 +29,11 @@ pub fn analyze_tracked(repo: &Path) -> Result<Vec<FileAnalysis>> {
     Ok(engine::scan::analyze_all(jobs))
 }
 
-/// Functions in `path` at git `rev`, guarded for size/binary; empty if the blob
-/// is absent or unparseable. Shared by `delta` and `assess`.
-pub fn functions_at(repo: &Path, rev: &str, path: &str) -> Vec<FunctionMetrics> {
-    repo::blob_at(repo, rev, path)
-        .and_then(repo::source::guard_bytes)
+/// Functions in `path` on one side of the change, guarded for size/binary;
+/// empty if the file is absent there or unparseable. Shared by `delta`,
+/// `assess` and the hooks, so the after side can be the working tree.
+pub fn functions_on(side: &repo::Side, repo: &Path, path: &str) -> Vec<FunctionMetrics> {
+    side.read(repo, path)
         .map(|b| engine::analyze(Path::new(path), b).functions)
         .unwrap_or_default()
 }

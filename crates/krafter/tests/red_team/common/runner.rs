@@ -11,17 +11,27 @@ pub fn write_config(port: u16) -> String {
     path.to_string_lossy().into_owned()
 }
 
-pub fn run_rtk(cfg: &str, args: &[&str]) -> Value {
+pub fn run_red_team(cfg: &str, args: &[&str]) -> Value {
+    run_red_team_with(cfg, &[], args)
+}
+
+/// A probe that changes target state has to say so, exactly as the user must.
+pub fn run_red_team_mutating(cfg: &str, args: &[&str]) -> Value {
+    run_red_team_with(cfg, &["--mutating"], args)
+}
+
+fn run_red_team_with(cfg: &str, globals: &[&str], args: &[&str]) -> Value {
     let out = Command::new(env!("CARGO_BIN_EXE_krafter"))
         .arg("red-team")
         .arg("--config")
         .arg(cfg)
+        .args(globals)
         .args(args)
         .output()
-        .expect("run rtk");
+        .expect("run krafter red-team");
     serde_json::from_slice(&out.stdout).unwrap_or_else(|e| {
         panic!(
-            "rtk {args:?} produced non-JSON ({e})\nstdout: {}\nstderr: {}",
+            "krafter red-team {args:?} produced non-JSON ({e})\nstdout: {}\nstderr: {}",
             String::from_utf8_lossy(&out.stdout),
             String::from_utf8_lossy(&out.stderr)
         )

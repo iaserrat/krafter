@@ -1,0 +1,14 @@
+[
+  {"query": "red-team this branch before I merge it", "should_trigger": true},
+  {"query": "is this PR secure? it adds the invoice download endpoint", "should_trigger": true},
+  {"query": "can a normal user read someone else's orders with the new /api/orders/:id route?", "should_trigger": true},
+  {"query": "find the security holes in my changes", "should_trigger": true},
+  {"query": "what could an attacker do with the webhook handler I just wrote?", "should_trigger": true},
+  {"query": "threat-model the new file upload flow on this branch", "should_trigger": true},
+  {"query": "pen-test the admin impersonation feature against my local docker stack", "should_trigger": true},
+  {"query": "I added role checks to the billing routes, try to break them", "should_trigger": true},
+  {"query": "hash passwords with argon2 in the signup handler", "should_trigger": false},
+  {"query": "what is CORS?", "should_trigger": false},
+  {"query": "scan example.com for open ports", "should_trigger": false},
+  {"query": "rotate the API keys in .env", "should_trigger": false}
+]

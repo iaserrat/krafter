@@ -8,7 +8,7 @@ mod sweep_safe;
 fn sweep_clears_safe_per_user_scoped_target() {
     let port = sweep_safe::start_fixture();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(
+    let v = common::run_red_team(
         &cfg,
         &[
             "sweep",
@@ -33,7 +33,7 @@ fn sweep_clears_safe_per_user_scoped_target() {
 fn sweep_proves_cross_user_idor_and_surfaces_fields() {
     let port = common::start_server();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(
+    let v = common::run_red_team(
         &cfg,
         &[
             "sweep",
@@ -76,7 +76,7 @@ fn sweep_proves_idor_with_no_config_file_via_flags() {
             "b",
         ])
         .output()
-        .expect("run rtk");
+        .expect("run krafter red-team");
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert!(v["verdict"].as_str().unwrap().contains("PROVEN IDOR"));
 }

@@ -6,6 +6,10 @@ use serde::Serialize;
 /// is the branch-side file driving the flag.
 #[derive(Serialize)]
 pub struct Couple {
+    /// Stable finding id (see repo::id).
+    pub id: String,
+    /// Recorded in `.krafter/accepted`, so gates and hooks ignore it.
+    pub accepted: bool,
     pub file_a: String,
     pub file_b: String,
     pub shared_commits: usize,

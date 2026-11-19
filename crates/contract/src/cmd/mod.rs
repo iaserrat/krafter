@@ -1,7 +1,6 @@
 pub mod assess;
+pub mod callers;
 pub mod surface;
-
-use repo::source;
 
 use crate::surface::{FileSurface, extract};
 use std::path::Path;
@@ -10,20 +9,11 @@ pub use repo::Ctx;
 
 const ABSENT: &str = "absent";
 
-/// Contract surface of `path` at git `rev` (the base side of a comparison).
-/// A missing/binary/oversized blob yields an empty surface, so a newly added
-/// file simply has nothing on its base side.
-pub fn surface_at(repo: &Path, rev: &str, path: &str) -> FileSurface {
-    repo::blob_at(repo, rev, path)
-        .and_then(source::guard_bytes)
-        .map(|b| extract(Path::new(path), b))
-        .unwrap_or_else(|| unread(path, ABSENT))
-}
-
-/// Contract surface of `path` in the working tree (the after side). Empty if the
-/// file is gone (deleted) or unreadable.
-pub fn surface_worktree(repo: &Path, path: &str) -> FileSurface {
-    source::read_source(&repo.join(path))
+/// Contract surface of `path` on one side of the comparison. A missing,
+/// binary or oversized file yields an empty surface, so a newly added file
+/// simply has nothing on its base side.
+pub fn surface_on(side: &repo::Side, repo: &Path, path: &str) -> FileSurface {
+    side.read(repo, path)
         .map(|b| extract(Path::new(path), b))
         .unwrap_or_else(|| unread(path, ABSENT))
 }

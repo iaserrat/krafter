@@ -1,5 +1,5 @@
 mod common;
-use common::{Repo, run_cqt};
+use common::{Repo, run_quality};
 
 #[test]
 fn calibrate_reports_repo_distribution() {
@@ -10,7 +10,7 @@ fn calibrate_reports_repo_distribution() {
     );
     repo.commit_all("init");
 
-    let v = run_cqt(repo.path(), &["calibrate"]);
+    let v = run_quality(repo.path(), &["calibrate"]);
 
     assert_eq!(v["command"], "calibrate");
     assert!(v["functions"].as_u64().unwrap() >= 2);

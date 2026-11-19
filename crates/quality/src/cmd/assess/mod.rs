@@ -10,6 +10,7 @@
 
 pub mod args;
 pub mod build;
+mod ids;
 pub mod model;
 pub mod reason;
 pub mod score;
@@ -22,7 +23,6 @@ use crate::git;
 use crate::util::defaults::ALL_HISTORY;
 use anyhow::Result;
 use model::RepoContext;
-use repo::HEAD_REF;
 use serde_json::json;
 use std::cmp::Ordering;
 use std::collections::HashSet;
@@ -30,6 +30,12 @@ use std::collections::HashSet;
 const HOTSPOT_TOP: usize = 20;
 
 pub fn run(a: Args, ctx: &Ctx) -> Result<()> {
+    cmd::emit(&document(&a, ctx)?);
+    Ok(())
+}
+
+/// The same result without printing: `check` and the hooks compose documents.
+pub fn document(a: &Args, ctx: &Ctx) -> Result<serde_json::Value> {
     let scanned = cmd::analyze_tracked(&ctx.repo)?;
     let churn = git::commit_counts(&ctx.repo, ALL_HISTORY)?;
     let mut cognitive_sorted: Vec<f64> = scanned
@@ -48,11 +54,14 @@ pub fn run(a: Args, ctx: &Ctx) -> Result<()> {
         hotspots: &hotspots,
     };
 
-    let changed = git::changed_files(&ctx.repo, &ctx.base)?;
+    let changed = git::changed_files(ctx)?;
+    let before_side = ctx.scope.before_side(&ctx.repo, &ctx.base)?;
+    let after_side = ctx.scope.after_side();
+    let accepted = repo::accepted::ids(&ctx.repo);
     let mut cands = Vec::new();
     for cf in &changed {
-        let before = cmd::functions_at(&ctx.repo, &ctx.base, &cf.old);
-        let after = cmd::functions_at(&ctx.repo, HEAD_REF, &cf.new);
+        let before = cmd::functions_on(&before_side, &ctx.repo, &cf.old);
+        let after = cmd::functions_on(&after_side, &ctx.repo, &cf.new);
         for p in pair::pair_functions(&cf.new, &before, &after) {
             if let Some(c) = build::build(&p, &repo_ctx) {
                 cands.push(c);
@@ -68,12 +77,13 @@ pub fn run(a: Args, ctx: &Ctx) -> Result<()> {
             .then_with(|| x.function.cmp(&y.function))
     });
     cands.truncate(a.top);
-    cmd::emit(&json!({
+    ids::identify(&mut cands, &accepted);
+    Ok(json!({
         "command": "assess",
-        "schema": "cqt.assess/v1",
+        "schema": "krafter.quality.assess/v2",
+        "scope": ctx.scope.label(),
         "base": ctx.base,
         "changed_files": changed.len(),
         "candidates": cands,
-    }));
-    Ok(())
+    }))
 }

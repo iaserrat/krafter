@@ -1,5 +1,5 @@
 mod common;
-use common::{Repo, run_cqt};
+use common::{Repo, run_quality};
 
 #[test]
 fn delta_flags_increased_cognitive_complexity() {
@@ -14,7 +14,7 @@ fn delta_flags_increased_cognitive_complexity() {
     );
     repo.commit_all("feature: nested");
 
-    let v = run_cqt(repo.path(), &["--base", "main", "delta"]);
+    let v = run_quality(repo.path(), &["--base", "main", "delta"]);
 
     assert_eq!(v["command"], "delta");
     assert_eq!(v["changed_files"], 1);
@@ -46,7 +46,7 @@ fn delta_follows_renames_not_add_remove() {
     );
     repo.commit_all("rename + tweak");
 
-    let v = run_cqt(repo.path(), &["--base", "main", "delta"]);
+    let v = run_quality(repo.path(), &["--base", "main", "delta"]);
     let fns = v["functions"].as_array().unwrap();
     // rate is reported once, under the NEW path, as changed — never add+remove.
     let rate: Vec<_> = fns
@@ -71,7 +71,7 @@ fn delta_reports_added_function() {
     );
     repo.commit_all("add b");
 
-    let v = run_cqt(repo.path(), &["--base", "main", "delta"]);
+    let v = run_quality(repo.path(), &["--base", "main", "delta"]);
     let fns = v["functions"].as_array().unwrap();
     let b = fns
         .iter()

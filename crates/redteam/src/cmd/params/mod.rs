@@ -20,7 +20,7 @@ pub async fn run(args: Args, ctx: &Ctx) -> anyhow::Result<()> {
     let names = names::load(&args)?;
     let baseline = baseline::sample(&args, &client, &base, &headers).await;
     eprintln!(
-        "[rtk] params: {} candidates in {} (noisy endpoint: {})",
+        "krafter: params: {} candidates in {} (noisy endpoint: {})",
         names.len(),
         args.location,
         baseline.noisy

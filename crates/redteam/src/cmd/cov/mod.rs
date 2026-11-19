@@ -17,6 +17,7 @@ pub use fingerprint::{body_fp, novelty_key};
 pub use fnv::Fnv;
 pub use oracle::{bucket, oracle_mask};
 pub use repro::Repro;
+pub use scan::proves_unescaped;
 pub use severity::{reasons, severity_rank};
 
 #[cfg(test)]

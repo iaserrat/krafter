@@ -1,13 +1,13 @@
 # krafter quality — engineering practice
 
 `krafter quality` is the deterministic measurement engine (Rust CLI) driven by the
-`quality-branch` skill. It computes complexity metrics, branch-scoped deltas,
+`krafter:quality` skill. It computes complexity metrics, branch-scoped deltas,
 repo percentiles, churn × complexity hotspots, duplication, temporal coupling,
 and the unified `assess` candidate list — and **nothing else**. It does not
 judge code; it produces numbers the skill ranks and cites. The tree stays small
 on purpose.
 
-The non-negotiable rules below are enforced by shell gates, not opinion. Run
+The non-negotiable rules below are enforced by `cargo xtask check`, not opinion. Run
 `cargo xtask check` before every commit and `cargo test --workspace` before you call work done. A
 change that fails a gate is not "almost there" — it is broken.
 
@@ -23,7 +23,7 @@ split it.
 - **KISS.** The plainest thing that reads top to bottom. A flat function beats a
   clever trait; an `if` beats a framework. Add an abstraction only when a second
   concrete use forces it — that is exactly why `engine/pair.rs` and
-  `cmd::functions_at` exist (delta *and* assess both need them), and why nothing
+  `cmd::functions_on` exist (delta *and* assess both need them), and why nothing
   speculative does.
 - **Standard library over custom code, but reuse the engine.** The one heavy
   dependency is the metrics engine (`rust-code-analysis`, pinned by SHA);
@@ -107,7 +107,7 @@ Internalize these — don't discover them by failing CI.
   dev-dependency and real `git` with pinned commit dates), run the **actual
   compiled binary** (`CARGO_BIN_EXE_krafter quality`), and assert on the parsed JSON. Test
   what the agent sees, not internal calls.
-- `run_cqt` panics if stdout isn't valid JSON — that alone guards the contract.
+- `run_quality` panics if stdout isn't valid JSON — that alone guards the contract.
 - Every command has a behavioural test that proves its *claim*: delta proves
   nesting raises cognitive and a rename isn't split into add+remove; dup proves a
   Type-2 clone is found and `--type1` correctly does not; coupling proves the

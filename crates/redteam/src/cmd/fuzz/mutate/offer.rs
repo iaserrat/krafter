@@ -26,7 +26,7 @@ pub async fn offer(
         return;
     }
     eprintln!(
-        "[rtk] new anomaly bucket {key:#018x} mask={:#04x}",
+        "krafter: new anomaly bucket {key:#018x} mask={:#04x}",
         confirmed.mask
     );
     let keep_latency = confirmed.mask & cov::B_LATENCY != 0;

@@ -43,7 +43,7 @@ fn smuggle_does_not_cry_wolf_on_flaky_status() {
     let port = start_flaky_status_server();
     let cfg = common::write_config(port);
     let url = format!("http://127.0.0.1:{port}/");
-    let v = common::run_rtk(&cfg, &["smuggle", "--url", url.as_str()]);
+    let v = common::run_red_team_mutating(&cfg, &["smuggle", "--url", url.as_str()]);
     assert_eq!(v["probe"], "smuggle");
     assert_eq!(v["techniques_probed"], 3);
     // Benign status flicker between baseline and follow-up is NOT a desync.
@@ -60,7 +60,7 @@ fn smuggle_probes_all_techniques_without_false_positive() {
     let port = common::start_server();
     let cfg = common::write_config(port);
     let url = format!("http://127.0.0.1:{port}/");
-    let v = common::run_rtk(&cfg, &["smuggle", "--url", url.as_str()]);
+    let v = common::run_red_team_mutating(&cfg, &["smuggle", "--url", url.as_str()]);
     assert_eq!(v["probe"], "smuggle");
     assert_eq!(v["techniques_probed"], 3);
     // A single origin server cannot desync; the probe must not cry wolf.

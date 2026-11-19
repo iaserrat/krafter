@@ -35,7 +35,7 @@ impl Symbol {
 }
 
 /// One file's contract surface. `vis_supported=false` is the honesty flag: the
-/// engine parsed the file but ctk has no visibility rule for its language, so
+/// engine parsed the file but krafter contract has no visibility rule for its language, so
 /// the caller must report it unmeasured rather than infer an empty contract.
 #[derive(Serialize, Clone)]
 pub struct FileSurface {

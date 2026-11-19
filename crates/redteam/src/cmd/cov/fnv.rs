@@ -6,11 +6,17 @@ pub struct Fnv {
     state: u64,
 }
 
-impl Fnv {
-    pub fn new() -> Self {
+impl Default for Fnv {
+    fn default() -> Self {
         Self {
             state: FNV_OFFSET_BASIS,
         }
+    }
+}
+
+impl Fnv {
+    pub fn new() -> Self {
+        Self::default()
     }
 
     pub fn u8(&mut self, x: u8) {

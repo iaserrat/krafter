@@ -14,7 +14,7 @@ fn found_params(v: &serde_json::Value) -> Vec<String> {
 fn params_finds_reflected_hidden_input() {
     let port = common::start_server();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(&cfg, &["params", "--url", "/echo"]);
+    let v = common::run_red_team(&cfg, &["params", "--url", "/echo"]);
     let found = found_params(&v);
     assert!(
         found.contains(&"debug".to_string()),
@@ -29,7 +29,7 @@ fn params_finds_reflected_hidden_input() {
 fn params_clears_flaky_status_endpoint() {
     let port = params_fixtures::start_fixture();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(&cfg, &["params", "--url", "/flaky"]);
+    let v = common::run_red_team(&cfg, &["params", "--url", "/flaky"]);
     let found = found_params(&v);
     assert!(
         found.is_empty(),
@@ -43,7 +43,7 @@ fn params_clears_flaky_status_endpoint() {
 fn params_flags_reflecting_param_on_flaky_endpoint() {
     let port = params_fixtures::start_fixture();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(&cfg, &["params", "--url", "/reflect"]);
+    let v = common::run_red_team(&cfg, &["params", "--url", "/reflect"]);
     let found = found_params(&v);
     assert!(
         found.contains(&"debug".to_string()),

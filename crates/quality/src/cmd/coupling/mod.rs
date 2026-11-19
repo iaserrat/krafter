@@ -20,10 +20,14 @@ use serde_json::json;
 use status::{annotate, order};
 use std::collections::HashSet;
 
-const SCOPE_BRANCH: &str = "branch";
-
 pub fn run(a: Args, ctx: &Ctx) -> Result<()> {
-    let branch_scope = a.scope == SCOPE_BRANCH;
+    cmd::emit(&document(&a, ctx)?);
+    Ok(())
+}
+
+/// The same result without printing: `check` composes documents.
+pub fn document(a: &Args, ctx: &Ctx) -> Result<serde_json::Value> {
+    let branch_scope = !a.all;
     let rev = if branch_scope {
         ctx.base.as_str()
     } else {
@@ -46,23 +50,32 @@ pub fn run(a: Args, ctx: &Ctx) -> Result<()> {
     }
     couples.sort_by(|x, y| order(x, y, branch_scope));
     couples.truncate(a.top);
+    let accepted = repo::accepted::ids(&ctx.repo);
+    let mut seen: std::collections::BTreeMap<(String, String), u32> = Default::default();
+    for c in couples.iter_mut() {
+        let n = seen
+            .entry((c.file_a.clone(), c.file_b.clone()))
+            .or_insert(0);
+        c.id = repo::id::make('q', "COUPLING_MISSED", &c.file_a, &c.file_b, *n);
+        c.accepted = accepted.contains(&c.id);
+        *n += 1;
+    }
 
-    cmd::emit(&json!({
+    Ok(json!({
         "command": "coupling",
-        "schema": "cqt.coupling/v1",
-        "scope": a.scope,
+        "schema": "krafter.quality.coupling/v2",
+        "scope": if a.all { "global" } else { ctx.scope.label() },
         "denominator": a.denominator,
         "commits_analyzed": commits.len(),
         "pairs": couples,
-    }));
-    Ok(())
+    }))
 }
 
 /// Both sides of every change, so a renamed file is recognized under the
 /// historical (old) path its couplings are keyed on, not only its new path.
 fn branch_paths(ctx: &Ctx) -> HashSet<String> {
     let mut set = HashSet::new();
-    for cf in git::changed_files(&ctx.repo, &ctx.base).unwrap_or_default() {
+    for cf in git::changed_files(ctx).unwrap_or_default() {
         set.insert(cf.old);
         set.insert(cf.new);
     }

@@ -1,11 +1,40 @@
 {
   "name": "krafter",
-  "description": "Evidence-driven branch reviewers for code quality and security. Every finding cites a measurement at file:line. No measurement, no finding.",
-  "version": "0.2.0",
+  "displayName": "krafter",
+  "description": "Evidence-driven reviewers for the changes on your branch: complexity regressions, breaking API changes and exploitable security holes, each finding backed by a measurement or a live proof at file:line. Hooks report problems as you edit, commit and push.",
+  "version": "0.3.0",
   "license": "MIT",
   "homepage": "https://github.com/iaserrat/krafter",
   "repository": "https://github.com/iaserrat/krafter",
   "author": {
     "name": "Ismael Serratos"
+  },
+  "keywords": [
+    "code-review",
+    "complexity",
+    "breaking-changes",
+    "semver",
+    "security",
+    "red-team",
+    "pre-merge"
+  ],
+  "userConfig": {
+    "hook_mode": {
+      "type": "string",
+      "title": "Hooks",
+      "description": "off: no hooks. context: tell Claude about regressions, breaking changes and new attack surface as it edits, commits and pushes. block: also refuse a push or PR, and the end of a turn, while unaccepted findings remain.",
+      "options": [
+        "off",
+        "context",
+        "block"
+      ],
+      "default": "context"
+    },
+    "open_report": {
+      "type": "boolean",
+      "title": "Open reports in the browser",
+      "description": "After a full review, render the Markdown report as HTML and open it.",
+      "default": true
+    }
   }
 }

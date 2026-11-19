@@ -63,6 +63,8 @@ pub fn couples(
             continue;
         }
         out.push(Couple {
+            id: String::new(),
+            accepted: false,
             file_a: key.a.clone(),
             file_b: key.b.clone(),
             shared_commits: shared,

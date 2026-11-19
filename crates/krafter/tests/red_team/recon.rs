@@ -4,7 +4,7 @@ mod recon_fixtures;
 use serde_json::Value;
 
 // recon drives --host/--ports, not config base_url; config is only needed so
-// run_rtk has a file. Point recon at the exact fixture ports.
+// run_red_team has a file. Point recon at the exact fixture ports.
 fn recon(ports: &[u16]) -> Value {
     let cfg = common::write_config(ports[0]);
     let list = ports
@@ -12,7 +12,7 @@ fn recon(ports: &[u16]) -> Value {
         .map(u16::to_string)
         .collect::<Vec<_>>()
         .join(",");
-    common::run_rtk(&cfg, &["recon", "--ports", &list])
+    common::run_red_team(&cfg, &["recon", "--ports", &list])
 }
 
 fn open_ports(v: &Value) -> Vec<u64> {

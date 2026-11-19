@@ -13,9 +13,21 @@ pub async fn run(args: Args, ctx: &Ctx) -> anyhow::Result<()> {
     http::guard_target(&url, ctx.allow_remote, &ctx.allow_hosts)?;
     let extra = crate::util::parse_headers(&args.headers);
     let methods = methods(&args.methods);
+    // A state-changing verb mutates the target even when only its status is read.
+    if methods.iter().any(|m| STATE_CHANGING.contains(&m.as_str())) {
+        let preview = vec![format!(
+            "{} {} (state-changing verb)",
+            methods.join(","),
+            url
+        )];
+        if ctx.authorize_mutation("matrix", &preview)? {
+            crate::cmd::emit(&ctx.dry_run_doc("matrix", &preview));
+            return Ok(());
+        }
+    }
     let identities = identities::resolve(ctx, args.profiles.as_deref())?;
     eprintln!(
-        "[rtk] matrix: {} methods x {} identities on {}",
+        "krafter: matrix: {} methods x {} identities on {}",
         methods.len(),
         identities.len(),
         url
@@ -24,6 +36,8 @@ pub async fn run(args: Args, ctx: &Ctx) -> anyhow::Result<()> {
     report::emit(url, methods, identities, cells);
     Ok(())
 }
+
+const STATE_CHANGING: &[&str] = &["POST", "PUT", "PATCH", "DELETE"];
 
 fn methods(raw: &str) -> Vec<String> {
     raw.split(',')

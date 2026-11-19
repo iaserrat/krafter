@@ -11,7 +11,7 @@ pub fn guard_target(
         return Ok(());
     }
     if allow_remote {
-        eprintln!("[rtk][WARN] targeting non-local host '{host}' (--allow-remote)");
+        eprintln!("krafter: warning: targeting non-local host '{host}' (--allow-remote)");
         return Ok(());
     }
     anyhow::bail!(

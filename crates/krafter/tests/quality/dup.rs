@@ -1,5 +1,5 @@
 mod common;
-use common::{Repo, run_cqt};
+use common::{Repo, run_quality};
 
 // Structurally identical, identifiers + literals renamed: a Type-2 clone.
 // Dense enough to clear the 50-token / 5-line floors.
@@ -37,7 +37,7 @@ fn dup_detects_type2_clone_across_files() {
     repo.write("b.rs", FILE_B);
     repo.commit_all("two near-identical files");
 
-    let v = run_cqt(repo.path(), &["dup", "--scope", "repo"]);
+    let v = run_quality(repo.path(), &["dup", "--all"]);
     let groups = v["clone_groups"].as_array().unwrap();
     assert_eq!(groups.len(), 1);
     assert_eq!(paths(&groups[0]), vec!["a.rs", "b.rs"]);
@@ -59,7 +59,7 @@ fn dup_groups_all_files_in_a_three_way_clone() {
     repo.write("c.rs", &file_c);
     repo.commit_all("three near-identical files");
 
-    let v = run_cqt(repo.path(), &["dup", "--scope", "repo"]);
+    let v = run_quality(repo.path(), &["dup", "--all"]);
     let groups = v["clone_groups"].as_array().unwrap();
     assert_eq!(groups.len(), 1, "one region => one group");
     assert_eq!(
@@ -75,12 +75,12 @@ fn dup_type1_does_not_flag_renamed_clone() {
     repo.write("a.rs", FILE_A);
     repo.write("b.rs", FILE_B);
     repo.commit_all("base");
-    let v = run_cqt(repo.path(), &["dup", "--scope", "repo", "--type1"]);
+    let v = run_quality(repo.path(), &["dup", "--all", "--type1"]);
     assert_eq!(v["clone_groups"].as_array().unwrap().len(), 0);
 }
 
 #[test]
-fn dup_branch_scope_only_reports_branch_clones() {
+fn dup_reports_only_the_changes_clones() {
     let repo = Repo::new();
     repo.write("orig.rs", FILE_A);
     repo.commit_all("base");
@@ -88,8 +88,8 @@ fn dup_branch_scope_only_reports_branch_clones() {
     repo.write("copy.rs", FILE_B);
     repo.commit_all("introduce a clone");
 
-    let v = run_cqt(repo.path(), &["--base", "main", "dup"]);
-    assert_eq!(v["scope"], "branch");
+    let v = run_quality(repo.path(), &["--base", "main", "dup"]);
+    assert_eq!(v["scope"], "worktree");
     assert_eq!(v["clone_groups"].as_array().unwrap().len(), 1);
-    assert_eq!(v, run_cqt(repo.path(), &["--base", "main", "dup"])); // deterministic
+    assert_eq!(v, run_quality(repo.path(), &["--base", "main", "dup"])); // deterministic
 }

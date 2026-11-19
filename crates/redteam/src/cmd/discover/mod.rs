@@ -24,7 +24,7 @@ pub async fn run(args: Args, ctx: &Ctx) -> anyhow::Result<()> {
     let long = calibrate(&client, &base, SOFT_404_PROBE_LONG).await;
     let soft404 = signature::Baseline::calibrate(&short, &long);
     eprintln!(
-        "[rtk] discover: {} paths against {base} (soft-404 = {}xx)",
+        "krafter: discover: {} paths against {base} (soft-404 = {}xx)",
         paths.len(),
         soft404.status_class,
     );

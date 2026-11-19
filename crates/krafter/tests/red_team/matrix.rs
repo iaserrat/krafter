@@ -8,7 +8,7 @@ const METHODS: &str = "GET,POST,PUT,PATCH,DELETE";
 fn matrix_flags_anon_delete() {
     let port = common::start_server();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(
+    let v = common::run_red_team_mutating(
         &cfg,
         &["matrix", "--url", "/records/1", "--methods", "GET,DELETE"],
     );
@@ -25,7 +25,7 @@ fn matrix_flags_anon_delete() {
 fn matrix_clears_public_endpoint() {
     let port = matrix_fixtures::start_fixture();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(
+    let v = common::run_red_team_mutating(
         &cfg,
         &["matrix", "--url", "/public/1", "--methods", METHODS],
     );
@@ -41,7 +41,8 @@ fn matrix_clears_public_endpoint() {
 fn matrix_flags_gated_leak_including_3xx() {
     let port = matrix_fixtures::start_fixture();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(&cfg, &["matrix", "--url", "/gated/1", "--methods", METHODS]);
+    let v =
+        common::run_red_team_mutating(&cfg, &["matrix", "--url", "/gated/1", "--methods", METHODS]);
     let findings = v["findings"].as_array().unwrap();
     let anon = |m: &str| {
         findings

@@ -15,8 +15,18 @@ pub async fn run(args: Args, ctx: &Ctx) -> anyhow::Result<()> {
     let base_obj = field::base_object(&args.body)?;
     let client = ctx.client_for(args.as_profile.as_deref())?;
     let target = request::Target::build(&args, ctx)?;
+    let preview = vec![format!(
+        "{} {} field(s) {}",
+        args.method,
+        target.write_url,
+        args.fields.join(",")
+    )];
+    if ctx.authorize_mutation("bopla", &preview)? {
+        crate::cmd::emit(&ctx.dry_run_doc("bopla", &preview));
+        return Ok(());
+    }
     eprintln!(
-        "[rtk] bopla: {} candidate fields -> {} (mutates local test target)",
+        "krafter: bopla: {} candidate fields -> {} (mutates local test target)",
         args.fields.len(),
         target.write_url
     );

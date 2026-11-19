@@ -27,7 +27,7 @@ pub fn changed_files(repo: &Path, base: &str) -> Result<Vec<ChangedFile>> {
 /// Parse a `--name-status` row: `R<score>\told\tnew`, or `<X>\tpath`. A delete
 /// keeps the row with an empty `new` — removing a file removes its public
 /// contract, which a breaking-change diff must see. Quality drops deletes itself.
-fn parse_row(line: &str) -> Option<ChangedFile> {
+pub(crate) fn parse_row(line: &str) -> Option<ChangedFile> {
     let mut cols = line.split('\t');
     let kind = cols.next()?.chars().next()?;
     if kind == STATUS_DELETE {

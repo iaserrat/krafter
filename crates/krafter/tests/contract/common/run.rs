@@ -1,9 +1,9 @@
-//! Drive the real compiled `ctk` binary and parse its JSON stdout.
+//! Drive the real compiled `krafter contract` binary and parse its JSON stdout.
 
 use std::path::Path;
 use std::process::Command;
 
-pub fn run_ctk(repo: &Path, args: &[&str]) -> serde_json::Value {
+pub fn run_contract(repo: &Path, args: &[&str]) -> serde_json::Value {
     let mut full = vec![
         "contract".to_string(),
         "--repo".to_string(),
@@ -16,7 +16,7 @@ pub fn run_ctk(repo: &Path, args: &[&str]) -> serde_json::Value {
         .unwrap();
     assert!(
         out.status.success(),
-        "ctk {args:?} failed: {}",
+        "krafter contract {args:?} failed: {}",
         String::from_utf8_lossy(&out.stderr)
     );
     serde_json::from_slice(&out.stdout).expect("stdout must be a single JSON document")
@@ -28,7 +28,7 @@ pub struct Run {
     pub code: i32,
 }
 
-pub fn run_ctk_code(repo: &Path, args: &[&str]) -> Run {
+pub fn run_contract_code(repo: &Path, args: &[&str]) -> Run {
     let mut full = vec![
         "contract".to_string(),
         "--repo".to_string(),

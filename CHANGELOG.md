@@ -4,33 +4,96 @@ All notable changes to krafter are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to
 adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] - 0.2.0
+## [0.3.0] - 2026-11-19
+
+### Added
+
+- **`--scope` on every repo group** (`worktree`, `staged`, `branch`, `session`,
+  `commit:<rev>`, `range:<a>..<b>`, `paths:<glob>`, `pr:<n>`). Both sides of
+  every comparison are named, so an uncommitted change is measurable and the
+  working tree is never assumed clean.
+- **`krafter scope <skill>`**: the preamble each SKILL.md loads — scope, changed
+  files, what each group can measure, package kind, versions, attack surface,
+  accepted findings, binary version.
+- **`krafter check`**: quality, contract and attack surface in one document with
+  one gate per section, `--fail-on warn|fail`, `--format json|md|brief`.
+- **`krafter accept`** and `.krafter/accepted`: recorded findings leave every
+  gate and hook while staying in the report; `--list` marks stale entries.
+- **`krafter report path|render`**: the Markdown path a skill writes, and one
+  self-contained HTML file (inline CSS, no network) rendered with
+  `pulldown-cmark`.
+- **`krafter diff`** and **`krafter hook <event>`**: the six hook entry points,
+  the prompt router (verified against `evals/triggers`), the session state file
+  and the pre-push/pre-commit gates.
+- **`krafter quality lint|languages`** and the calibration cache under
+  `$KRAFTER_HOME/cache/`.
+- **`krafter contract`**: public reachability (`public`, `exported_via`),
+  `detail` sub-codes with language-aware `breaking`, `RENAMED`, `callers`,
+  `version_check`, `SCHEMA_CHANGED` for OpenAPI JSON, GraphQL and protobuf, and
+  `surface --rev`.
+- **`krafter red-team`**: `trace`, `identities`, `up`, `observe`,
+  `smuggle --pipeline`, group-level `--scope`, and help text for every command
+  and flag.
+- Stable finding ids (`q-`, `c-`, `s-`, `r-`: group, reason, path, symbol,
+  occurrence) on every candidate, and `accepted` everywhere gates look.
+- **New `krafter:check` skill**: one pre-merge verdict across quality, contract
+  and attack surface.
+- **New agents** that verify candidates in parallel: `quality-verifier`,
+  `contract-verifier`, `attack-hypothesizer`, `taint-tracer`.
+- **Hooks** (`hooks/hooks.json`): prompt routing, post-edit findings, a
+  background commit check that wakes Claude only on problems, a pre-push / pre-PR
+  gate, and a `block` mode. Set with the `hook_mode` option (`off`, `context`,
+  `block`); `open_report` makes the HTML report optional.
+- **Evals**: trigger sets in `evals/triggers/` and `claude plugin eval` cases.
 
 ### Changed
 
-- **One `krafter` binary replaces `cqt`, `ctk` and `rtk`**, with one command
-  group per skill: `krafter quality <cmd>`, `krafter contract <cmd>`,
+- **Skills renamed to match the CLI groups**: `quality-branch`, `contract-branch`
+  and `red-team-branch` are now `krafter:quality`, `krafter:contract` and
+  `krafter:red-team`. Descriptions lead with what the skill does and move the
+  trigger phrases into `when_to_use`. Each skill loads `krafter scope` output
+  instead of repeating base-detection commands.
+- **One `krafter` binary replaces the three per-skill binaries**, with one
+  command group per skill: `krafter quality <cmd>`, `krafter contract <cmd>`,
   `krafter red-team <cmd>`. Every subcommand keeps its flags and JSON output;
   group flags (`--repo`/`--base`, `--config`/`--auth`/...) go after the group
   word. A flag from another group is now rejected instead of ignored.
 - **The plugin ships `bin/krafter`**, which Claude Code puts on the Bash tool's
   PATH. It builds the binary from the plugin's source into `~/.krafter` on first
-  use. Previously the skills ran `toolkit/target/release/<bin>` relative to the
-  user's repo, so the tool never ran when the plugin was installed.
+  use, so the tool runs when the plugin is installed.
 - **Rust workspace** at the repo root (virtual manifest, flat `crates/`):
   `krafter` (binary + all integration tests), `repo` (git access and the
-  guarded source reader, formerly duplicated in cqt and ctk), `quality`,
-  `contract`, `redteam`. Toolchain pinned to Rust 1.100.0, edition 2024.
+  guarded source reader), `quality`, `contract`, `redteam`. Toolchain pinned to
+  Rust 1.100.0, edition 2024.
 - `contract` moves to tree-sitter 0.25, the version `rust-code-analysis`
-  already links; both now compile into one binary.
+  already links; both compile into one binary.
 - The red-team config lives at `~/.krafter/redteam.toml` (outside the repo,
-  since it holds auth headers); the example ships in `skills/red-team-branch/`.
-- Per-toolkit Makefiles and gate scripts are gone. `cargo xtask check` (a Rust
-  `xtask` crate) runs rustfmt, clippy with `-D warnings`, and the structural
-  gates (100-line files, module directories, no magic literals, no positional
-  contracts, red-team negative-control coverage) across the workspace.
-- The codebase is now rustfmt-formatted and clippy-clean; files that formatting
-  pushed past 100 lines were split by responsibility, with no behaviour change.
+  since it holds auth headers); the example ships in `skills/red-team/`.
+- **red-team SKILL.md cut from 603 to 116 lines**; the probe table moved to
+  `references/probes.md`, the playbook to `references/playbook.md`.
+- **The launcher never blocks a hook**: `session-start` starts the build in the
+  background; other commands wait for a running build instead of failing.
+- `cargo xtask check` runs rustfmt, clippy with `-D warnings`, and the
+  structural gates (100-line files, module directories, no magic literals, no
+  positional contracts, red-team negative-control coverage) across the
+  workspace. Per-toolkit Makefiles and gate scripts are gone.
+- `CLI-CAPABILITIES.md` is the reference for what the binary guarantees: the
+  exact output contract, exit codes, finding ids, hooks and limits of every
+  group.
+- Removed the per-skill `README.md` files.
+
+### Fixed
+
+- Two findings of one class in one file no longer share an id.
+- `weak_crypto`, `hardcoded_secret`, `insecure_random` and `weak_tls` are manual
+  steps, not "proven" by an unrelated probe.
+- `krafter diff | grep` no longer panics on a closed pipe.
+- Every JSON schema is `krafter.<group>.<command>/v<N>`.
+- A package that does not declare `publish = false` is measured as published, so
+  `version_check` applies to a single-crate repository instead of reporting
+  `NOT_APPLICABLE`.
+- A `paths:` scope counts the untracked files inside the filter, as its after
+  side already did.
 
 ## [0.1.3] - 2026-06-19
 

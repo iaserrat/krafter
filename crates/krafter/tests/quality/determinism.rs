@@ -1,5 +1,5 @@
 mod common;
-use common::{Repo, run_cqt};
+use common::{Repo, run_quality};
 
 // Exercise the parallel repo scan (>= PARALLEL_MIN_FILES) and assert two runs
 // produce byte-identical JSON — the determinism contract under threading.
@@ -14,8 +14,8 @@ fn calibrate_is_byte_identical_across_runs() {
     }
     repo.commit_all("many files");
 
-    let a = run_cqt(repo.path(), &["calibrate"]);
-    let b = run_cqt(repo.path(), &["calibrate"]);
+    let a = run_quality(repo.path(), &["calibrate"]);
+    let b = run_quality(repo.path(), &["calibrate"]);
     assert_eq!(a, b, "parallel scan must be deterministic");
     assert!(a["functions"].as_u64().unwrap() >= 24);
 }

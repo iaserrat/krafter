@@ -1,4 +1,4 @@
-//! `rtk jwt` — JWT attack probe. Parses a JWT, generates forged tokens
+//! `krafter red-team jwt` — JWT attack probe. Parses a JWT, generates forged tokens
 //! (alg=none, key confusion, blank secret, kid injection), and verifies
 //! acceptance against a target endpoint.
 
@@ -35,10 +35,10 @@ pub async fn run(args: Args, ctx: &Ctx) -> anyhow::Result<()> {
     let control_status = try_token(&client, &spec, header_name, &control)
         .await
         .status;
-    eprintln!("[rtk] jwt: control (invalid sig) -> {control_status}");
+    eprintln!("krafter: jwt: control (invalid sig) -> {control_status}");
     let mut findings = Vec::new();
     for atk in &attacks {
-        eprintln!("[rtk] jwt: testing {}", atk.name);
+        eprintln!("krafter: jwt: testing {}", atk.name);
         let outcome = try_token(&client, &spec, header_name, &atk.token).await;
         findings.push(report::classify(atk, outcome.status, control_status));
     }

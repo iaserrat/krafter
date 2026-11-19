@@ -1,5 +1,5 @@
 mod common;
-use common::{Repo, run_cqt};
+use common::{Repo, run_quality};
 
 #[test]
 fn metrics_reports_functions_with_cognitive() {
@@ -11,7 +11,7 @@ fn metrics_reports_functions_with_cognitive() {
     repo.commit_all("init");
 
     let abs = repo.path().join("calc.rs");
-    let v = run_cqt(repo.path(), &["metrics", "--paths", abs.to_str().unwrap()]);
+    let v = run_quality(repo.path(), &["metrics", "--paths", abs.to_str().unwrap()]);
 
     assert_eq!(v["command"], "metrics");
     assert_eq!(v["parse_errors"], 0);
@@ -30,7 +30,7 @@ fn metrics_flags_unsupported_files() {
     repo.commit_all("init");
 
     let abs = repo.path().join("notes.bin");
-    let v = run_cqt(repo.path(), &["metrics", "--paths", abs.to_str().unwrap()]);
+    let v = run_quality(repo.path(), &["metrics", "--paths", abs.to_str().unwrap()]);
 
     assert_eq!(v["parse_errors"], 1);
     assert_eq!(v["files"][0]["parse_ok"], false);

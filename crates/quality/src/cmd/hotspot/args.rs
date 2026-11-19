@@ -1,7 +1,7 @@
 use crate::util::defaults::{ALL_HISTORY, DEFAULT_TOP};
 use clap::Args as ClapArgs;
 
-/// `cqt hotspot` — rank files by churn x complexity; flag the ones this branch
+/// `krafter quality hotspot` — rank files by churn x complexity; flag the ones this branch
 /// touches (you are editing already-fragile code).
 #[derive(ClapArgs)]
 pub struct Args {

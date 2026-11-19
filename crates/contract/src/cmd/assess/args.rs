@@ -1,9 +1,9 @@
 use clap::{Args as ClapArgs, ValueEnum};
 use std::path::PathBuf;
 
-/// `ctk assess` — ranked breaking-change candidates for the branch's diff
+/// `krafter contract assess` — ranked breaking-change candidates for the branch's diff
 /// against `--base`. Scope is the global `--repo` / `--base`.
-#[derive(ClapArgs)]
+#[derive(ClapArgs, Default)]
 pub struct Args {
     /// Exit non-zero when the contract change meets this threshold (CI gate).
     /// Omitted = report-only: always exit 0, the agent reads the JSON.

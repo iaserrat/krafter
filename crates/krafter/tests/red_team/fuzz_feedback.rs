@@ -28,6 +28,7 @@ fn run_fuzz(cfg: &str, state: &str, seed: &str) -> Value {
         .arg("red-team")
         .arg("--config")
         .arg(cfg)
+        .arg("--mutating")
         .args([
             "fuzz",
             "--mutate",
@@ -41,10 +42,10 @@ fn run_fuzz(cfg: &str, state: &str, seed: &str) -> Value {
             state,
         ])
         .output()
-        .expect("run rtk");
+        .expect("run krafter red-team");
     serde_json::from_slice(&out.stdout).unwrap_or_else(|e| {
         panic!(
-            "rtk produced non-JSON ({e})\nstdout: {}\nstderr: {}",
+            "krafter red-team produced non-JSON ({e})\nstdout: {}\nstderr: {}",
             String::from_utf8_lossy(&out.stdout),
             String::from_utf8_lossy(&out.stderr)
         )

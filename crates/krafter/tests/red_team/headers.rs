@@ -4,7 +4,7 @@ mod common;
 fn headers_reports_missing_security_headers() {
     let port = common::start_server();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(&cfg, &["headers", "--url", "/admin"]);
+    let v = common::run_red_team(&cfg, &["headers", "--url", "/admin"]);
     assert_eq!(v["probe"], "headers");
     let issues = v["issues"].as_array().unwrap();
     assert!(!issues.is_empty(), "should report missing security headers");
@@ -15,7 +15,7 @@ fn headers_reports_missing_security_headers() {
 fn headers_on_404_still_checks() {
     let port = common::start_server();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(&cfg, &["headers", "--url", "/nope"]);
+    let v = common::run_red_team(&cfg, &["headers", "--url", "/nope"]);
     assert_eq!(v["probe"], "headers");
 }
 
@@ -23,7 +23,7 @@ fn headers_on_404_still_checks() {
 fn headers_sees_present_headers_and_insecure_cookie() {
     let port = common::start_server();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(&cfg, &["headers", "--url", "/secure", "--path", ""]);
+    let v = common::run_red_team(&cfg, &["headers", "--url", "/secure", "--path", ""]);
     let issues: Vec<&str> = v["issues"]
         .as_array()
         .unwrap()
@@ -48,7 +48,7 @@ fn headers_on_closed_port_does_not_report_missing() {
     let port = listener.local_addr().unwrap().port();
     drop(listener);
     let cfg = common::write_config(port);
-    let v = common::run_rtk(&cfg, &["headers", "--url", "/"]);
+    let v = common::run_red_team(&cfg, &["headers", "--url", "/"]);
     assert_eq!(v["probe"], "headers");
     assert_eq!(v["verdict"], "HEADERS ERROR", "verdict: {}", v["verdict"]);
     // No missing-* claims may be fabricated from a server we never reached.

@@ -23,12 +23,12 @@ pub fn serve(args: Args) -> anyhow::Result<()> {
 }
 
 fn announce(args: &Args, addr: &str) {
-    eprintln!("[rtk] callback server listening on http://{addr}/");
-    eprintln!("[rtk] point the target at e.g. http://{addr}/ssrf-canary-001 and watch stdout");
+    eprintln!("krafter: callback server listening on http://{addr}/");
+    eprintln!("krafter: point the target at e.g. http://{addr}/ssrf-canary-001 and watch stdout");
     if args.host == WILDCARD_HOST {
-        eprintln!("[rtk][WARN] bound to 0.0.0.0 — reachable from other hosts on the network");
+        eprintln!("krafter: warning: bound to 0.0.0.0 — reachable from other hosts on the network");
     }
     if let Some(file) = &args.log_file {
-        eprintln!("[rtk] logging hits to {}", file.display());
+        eprintln!("krafter: logging hits to {}", file.display());
     }
 }

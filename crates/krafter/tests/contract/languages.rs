@@ -1,5 +1,5 @@
 mod common;
-use common::{Repo, candidate, run_ctk};
+use common::{Repo, candidate, run_contract};
 
 /// Go: exported (capitalized) symbols are the contract. Removing an exported
 /// func and an exported struct field are breaking; an unexported change is not.
@@ -19,7 +19,7 @@ fn go_exported_contract() {
     );
     repo.commit_all("drop Host, unexport Serve");
 
-    let v = run_ctk(repo.path(), &["--base", "main", "assess"]);
+    let v = run_contract(repo.path(), &["--base", "main", "assess"]);
     assert_eq!(v["semver_impact"], "major");
     assert_eq!(candidate(&v, "Config::Host").unwrap()["reason"], "REMOVED");
     assert!(
@@ -46,7 +46,7 @@ fn ts_class_method_contract() {
     );
     repo.commit_all("remove public handle");
 
-    let v = run_ctk(repo.path(), &["--base", "main", "assess"]);
+    let v = run_contract(repo.path(), &["--base", "main", "assess"]);
     assert_eq!(v["semver_impact"], "major");
     assert_eq!(
         candidate(&v, "Service::handle").unwrap()["reason"],
@@ -71,7 +71,7 @@ fn python_contract() {
     repo.write("svc.py", "def handler(a, b):\n    return a\n");
     repo.commit_all("add required param, drop private helper");
 
-    let v = run_ctk(repo.path(), &["--base", "main", "assess"]);
+    let v = run_contract(repo.path(), &["--base", "main", "assess"]);
     assert_eq!(
         candidate(&v, "handler").unwrap()["reason"],
         "SIGNATURE_CHANGED"

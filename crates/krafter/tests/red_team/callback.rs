@@ -1,4 +1,4 @@
-//! Drives the real rtk binary as an OOB listener: a call-home hit must be
+//! Drives the real krafter red-team binary as an OOB listener: a call-home hit must be
 //! captured to the log (path/query/body intact) and answered with respond_body.
 use serde_json::Value;
 use std::io::{Read, Write};

@@ -10,9 +10,15 @@ pub fn emit(session: &Session) {
         .take(MAX_ANOMALIES)
         .map(|r| finding_json(r, &session.inj))
         .collect::<Vec<_>>();
+    let verdict = if out.is_empty() {
+        "no anomalies in this campaign"
+    } else {
+        "ANOMALIES FOUND"
+    };
     cmd::emit(&json!({
         "tool": "fuzz",
         "mode": "mutate",
+        "verdict": verdict,
         "seed": session.seed_val,
         "url_template": session.args.url,
         "channel": session.inj.channel_name(),
@@ -28,6 +34,8 @@ fn anomalies(session: &Session) -> Vec<&cov::Repro> {
         cov::severity_rank(y.oracle_mask, y.family)
             .cmp(&cov::severity_rank(x.oracle_mask, x.family))
             .then(x.minimized.len().cmp(&y.minimized.len()))
+            // Total order: hash-map iteration order must not reach the report.
+            .then_with(|| x.minimized.cmp(&y.minimized))
     });
     out
 }

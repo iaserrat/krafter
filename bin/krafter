@@ -1,11 +1,15 @@
 #!/bin/sh
-# Runs the krafter binary for this plugin version, building it on first use.
+# Runs the krafter binary for this plugin version, building it when missing.
 #
 # Claude Code puts this plugin's bin/ on the Bash tool's PATH. The binary is
 # built from this plugin's source into $KRAFTER_HOME/<version> (default
 # ~/.krafter), never into the plugin directory. The version is the one in
 # .claude-plugin/plugin.json. KRAFTER_BIN overrides the binary; a source checkout
 # with a release build uses target/release/krafter.
+#
+# Hooks and `krafter scope` never wait for a build: `krafter hook session-start`
+# starts one in the background, other hooks exit silently and `scope` says how
+# to build. Any other command run during that build waits for it.
 set -eu
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
@@ -25,22 +29,71 @@ if [ -x "$bin" ]; then
   exec "$bin" "$@"
 fi
 
+# A build holds the lock while the process recorded in it is alive. A lock with
+# no pid yet is a build that is just starting; it counts for a minute.
+building() {
+  [ -d "$lock" ] || return 1
+  if [ -f "$lock/pid" ]; then
+    kill -0 "$(cat "$lock/pid")" 2>/dev/null
+  else
+    [ -z "$(find "$lock" -maxdepth 0 -mmin +1 2>/dev/null)" ]
+  fi
+}
+
+build() {
+  mkdir -p "$home"
+  building || rm -rf "$lock"
+  mkdir "$lock" 2>/dev/null || return 1
+  echo "$$" >"$lock/pid"
+  trap 'rm -rf "$lock"' EXIT INT TERM
+  KRAFTER_VERSION="$version" cargo install --locked --force --path "$root/crates/krafter" \
+    --root "$home/$version" --target-dir "$home/target" >"$log" 2>&1
+}
+
+notice() {
+  printf '{"systemMessage":"krafter: %s"}\n' "$1"
+}
+
+# Internal: the background build, run as its own process so the lock holds its pid.
+if [ "${1-}" = __build ]; then
+  build
+  exit
+fi
+
+# Skills inject `krafter scope` before they load, under a 2-minute limit.
+if [ "${1-}" = scope ]; then
+  echo "krafter $version is not built yet. Run \`krafter --version\` with a 10-minute timeout, then rerun \`krafter scope\`."
+  exit 0
+fi
+
+if [ "${1-}" = hook ]; then
+  [ "${2-}" = session-start ] || exit 0
+  if ! command -v cargo >/dev/null 2>&1; then
+    notice "version $version is not built and building needs Rust (https://rustup.rs). Reviews and hooks are off until then."
+    exit 0
+  fi
+  if ! building; then
+    nohup "$0" __build </dev/null >/dev/null 2>&1 &
+  fi
+  notice "building $version in the background (a few minutes, once); log in $log. Hooks start working when it finishes."
+  exit 0
+fi
+
 if ! command -v cargo >/dev/null 2>&1; then
   echo "krafter: building $version needs Rust. Install it from https://rustup.rs, then rerun." >&2
   exit 1
 fi
-mkdir -p "$home"
-if ! mkdir "$lock" 2>/dev/null; then
-  echo "krafter: another build is running (remove $lock if it is stale); see $log" >&2
-  exit 1
+if building; then
+  echo "krafter: waiting for the build of $version already running; log in $log" >&2
+  while building; do sleep 2; done
+else
+  echo "krafter: building $version into $home (first run takes a few minutes); log in $log" >&2
+  build || { echo "krafter: the build failed; see $log" >&2; exit 1; }
+  rm -rf "$lock"
+  trap - EXIT INT TERM
 fi
-trap 'rm -rf "$lock"' EXIT INT TERM
-echo "krafter: building $version into $home (first run takes a few minutes); log in $log" >&2
-if ! KRAFTER_VERSION="$version" cargo install --locked --force --path "$root/crates/krafter" --root "$home/$version" \
-  --target-dir "$home/target" >"$log" 2>&1; then
+if [ ! -x "$bin" ]; then
   echo "krafter: the build failed; see $log" >&2
   exit 1
 fi
-rm -rf "$lock"
-trap - EXIT INT TERM
 exec "$bin" "$@"

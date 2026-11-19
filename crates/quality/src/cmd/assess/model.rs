@@ -26,6 +26,10 @@ pub struct RankInfo {
 /// reason codes + direction. The skill turns this into a cited finding.
 #[derive(Serialize)]
 pub struct Candidate {
+    /// Stable finding id (see repo::id); survives edits that move code.
+    pub id: String,
+    /// Recorded in `.krafter/accepted`, so gates and hooks ignore it.
+    pub accepted: bool,
     pub path: String,
     pub function: String,
     pub start_line: usize,

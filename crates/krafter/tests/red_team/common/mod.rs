@@ -5,5 +5,5 @@ mod routes;
 mod runner;
 mod server;
 
-pub use runner::{run_rtk, write_config};
+pub use runner::{run_red_team, run_red_team_mutating, write_config};
 pub use server::start_server;

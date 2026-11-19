@@ -29,7 +29,7 @@ fn signal(v: &serde_json::Value) -> bool {
 fn timing_clears_constant_time_endpoint() {
     let port = timing_fixtures::start_fixture();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(&cfg, &args("/login"));
+    let v = common::run_red_team(&cfg, &args("/login"));
     assert!(!signal(&v), "constant-time endpoint flagged: {v}");
 }
 
@@ -39,7 +39,7 @@ fn timing_clears_constant_time_endpoint() {
 fn timing_flags_submillisecond_leak() {
     let port = timing_fixtures::start_fixture();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(&cfg, &args("/enum"));
+    let v = common::run_red_team(&cfg, &args("/enum"));
     assert!(signal(&v), "sub-ms timing leak not flagged: {v}");
     // The signal lives in microseconds; ms-resolution would truncate this delta.
     let delta_us = v["median_delta_us"]

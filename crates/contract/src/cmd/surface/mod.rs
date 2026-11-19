@@ -6,17 +6,20 @@ pub use args::Args;
 
 use crate::cmd::{self, Ctx};
 use crate::surface;
-use repo::source;
+use repo::Side;
 use serde_json::json;
-use std::path::Path;
 
 const SKIPPED: &str = "skipped";
 
-pub fn run(a: Args, _ctx: &Ctx) -> anyhow::Result<()> {
+pub fn run(a: Args, ctx: &Ctx) -> anyhow::Result<()> {
+    let side = match &a.rev {
+        Some(rev) => Side::Rev(rev.clone()),
+        None => ctx.scope.after_side(),
+    };
     let mut files = Vec::new();
     for p in &a.paths {
-        match source::read_source(Path::new(p)) {
-            Some(bytes) => files.push(surface::extract(Path::new(p), bytes)),
+        match side.read(&ctx.repo, p) {
+            Some(bytes) => files.push(surface::extract(std::path::Path::new(p), bytes)),
             None => files.push(cmd::unread(p, SKIPPED)),
         }
     }
@@ -26,7 +29,8 @@ pub fn run(a: Args, _ctx: &Ctx) -> anyhow::Result<()> {
         .count();
     cmd::emit(&json!({
         "command": "surface",
-        "schema": "ctk.surface/v1",
+        "schema": "krafter.contract.surface/v2",
+        "rev": a.rev,
         "files": files,
         "unmeasured": unmeasured,
     }));

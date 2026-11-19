@@ -5,9 +5,9 @@ fn rng_is_deterministic() {
     let mut a = Rng::seed(42);
     let mut b = Rng::seed(42);
     for _ in 0..1000 {
-        assert_eq!(a.next(), b.next());
+        assert_eq!(a.draw(), b.draw());
     }
-    assert_ne!(Rng::seed(1).next(), Rng::seed(2).next());
+    assert_ne!(Rng::seed(1).draw(), Rng::seed(2).draw());
 }
 
 // Known-answer vector: seed 42 must yield this exact sequence (cross-run repro).
@@ -26,7 +26,7 @@ const KAT_SEED_42: [u64; 8] = [
 fn rng_matches_known_answer_vector() {
     let mut r = Rng::seed(42);
     for expected in KAT_SEED_42 {
-        assert_eq!(r.next(), expected);
+        assert_eq!(r.draw(), expected);
     }
 }
 

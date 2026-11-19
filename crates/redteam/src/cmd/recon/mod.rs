@@ -22,13 +22,13 @@ pub async fn run(args: Args, ctx: &Ctx) -> anyhow::Result<()> {
     };
     let ports = ports::collect(&args, &containers);
     eprintln!(
-        "[rtk] recon: scanning {} ports on {} (docker={})",
+        "krafter: recon: scanning {} ports on {} (docker={})",
         ports.len(),
         args.host,
         args.docker
     );
     let open = scan::open_ports(&args.host, &ports, args.connect_timeout_ms, ctx.concurrency).await;
-    eprintln!("[rtk] recon: {} open ports: {:?}", open.len(), open);
+    eprintln!("krafter: recon: {} open ports: {:?}", open.len(), open);
     let services = fingerprint::services(ctx, &args.host, &open).await?;
     cmd::emit(&json!({
         "tool": "recon", "host": args.host, "ports_scanned": ports.len(),

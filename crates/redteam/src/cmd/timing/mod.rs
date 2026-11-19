@@ -1,4 +1,4 @@
-//! `rtk timing` — measure response-latency differences between two inputs.
+//! `krafter red-team timing` — measure response-latency differences between two inputs.
 //! Interleaves variants to cancel drift and reports distributions.
 
 mod args;
@@ -16,7 +16,10 @@ pub use args::Args;
 pub async fn run(a: Args, ctx: &Ctx) -> anyhow::Result<()> {
     let spec = super::base_spec(ctx, &a.method, &a.url, &a.headers, a.body)?;
     let client = http::build_client(&ctx.http)?;
-    eprintln!("[rtk] timing: {} samples/variant, interleaved", a.samples);
+    eprintln!(
+        "krafter: timing: {} samples/variant, interleaved",
+        a.samples
+    );
 
     let spec_a = spec.render("VAR", &a.a_value);
     let spec_b = spec.render("VAR", &a.b_value);
@@ -41,7 +44,7 @@ async fn sample(client: &reqwest::Client, spec: &http::RequestSpec, into: &mut V
     let out = http::send_once(client, spec, http::NO_SNIPPET_LEN).await;
     if out.error.is_some() {
         eprintln!(
-            "[rtk][WARN] timing: dropped errored sample: {:?}",
+            "krafter: warning: timing: dropped errored sample: {:?}",
             out.error
         );
         return;

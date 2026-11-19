@@ -22,6 +22,9 @@ impl Config {
             allow_remote: cli_allow_remote || self.safety.allow_remote,
             allow_hosts: self.safety.allow_hosts,
             profiles: self.profiles,
+            mutating: false,
+            dry_run: false,
+            finding: None,
         }
     }
 }
@@ -38,6 +41,6 @@ fn candidate(path: Option<&Path>) -> Option<PathBuf> {
 fn read_config(path: &Path) -> anyhow::Result<Config> {
     let text = std::fs::read_to_string(path)
         .map_err(|e| anyhow::anyhow!("read config {}: {e}", path.display()))?;
-    eprintln!("[rtk] using config: {}", path.display());
+    eprintln!("krafter: using config: {}", path.display());
     Ok(toml::from_str(&text)?)
 }

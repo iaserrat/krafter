@@ -1,4 +1,4 @@
-//! `rtk smuggle` — HTTP request smuggling probe via raw TCP.
+//! `krafter red-team smuggle` — HTTP request smuggling probe via raw TCP.
 //! Sends conflicting Content-Length / Transfer-Encoding requests to poison
 //! the connection queue, then checks if a follow-up request is corrupted.
 
@@ -28,15 +28,47 @@ pub async fn run(args: Args, ctx: &Ctx) -> anyhow::Result<()> {
     let extra = util::parse_headers(&args.headers);
     let techniques =
         probe::all_techniques(host_hdr, &path, &args.method, &args.canary_path, &extra);
+    let preview = techniques
+        .iter()
+        .map(|t| format!("raw TCP {} to {host}:{port}", t.name))
+        .collect::<Vec<_>>();
+    if ctx.authorize_mutation("smuggle", &preview)? {
+        crate::cmd::emit(&ctx.dry_run_doc("smuggle", &preview));
+        return Ok(());
+    }
     // Follow-up control request; its body is scanned for the smuggled canary.
     // Separate sockets cannot carry a poisoned queue, so the only sound signal is
     // the canary surfacing here — a bare status flip is benign flakiness, not desync.
     let control = format!("GET / HTTP/1.1\r\nHost: {host_hdr}\r\nConnection: close\r\n\r\n");
+    if args.pipeline {
+        let mut findings = Vec::new();
+        for t in techniques {
+            let probe = probe::Probe::build(t);
+            eprintln!("krafter: smuggle: pipelining {}", probe.technique.name);
+            let outcome = raw::pipeline(
+                &host,
+                port,
+                &probe.raw_request,
+                control.as_bytes(),
+                SETTLE_MS,
+                &args.canary_path,
+                args.smuggle_timeout_ms,
+            )
+            .await;
+            findings.push(report::classify_pipeline(
+                &outcome,
+                &probe.technique,
+                &args.canary_path,
+            ));
+        }
+        report::emit(&args, &args.url, &findings);
+        return Ok(());
+    }
     let mut findings = Vec::new();
     for t in techniques {
         let probe = probe::Probe::build(t);
         eprintln!(
-            "[rtk] smuggle: testing {} ({} bytes)",
+            "krafter: smuggle: testing {} ({} bytes)",
             probe.technique.name,
             probe.raw_request.len()
         );

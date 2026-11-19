@@ -29,7 +29,7 @@ pub async fn run(args: Args, ctx: &Ctx) -> anyhow::Result<()> {
     )
     .await;
     eprintln!(
-        "[rtk] fuzz: baseline probe, then {} payloads",
+        "krafter: fuzz: baseline probe, then {} payloads",
         payloads.len()
     );
     let mut findings = run_payloads(&args, &payloads, &client, &spec, &base).await;

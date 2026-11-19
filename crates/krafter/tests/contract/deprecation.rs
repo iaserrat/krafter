@@ -1,5 +1,5 @@
 mod common;
-use common::{Repo, candidate, run_ctk};
+use common::{Repo, candidate, run_contract};
 
 /// Removing a symbol that was `#[deprecated]` at base is still breaking, but is
 /// reported under the distinct, lower-priority `REMOVED_DEPRECATED` reason and
@@ -17,7 +17,7 @@ fn deprecated_removal_is_distinct_and_lower_priority() {
     repo.write("l.rs", "pub fn other() {}\n");
     repo.commit_all("remove both");
 
-    let v = run_ctk(repo.path(), &["--base", "main", "assess"]);
+    let v = run_contract(repo.path(), &["--base", "main", "assess"]);
     assert_eq!(
         candidate(&v, "old_api").unwrap()["reason"],
         "REMOVED_DEPRECATED"

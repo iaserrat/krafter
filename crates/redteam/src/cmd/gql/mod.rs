@@ -1,4 +1,4 @@
-//! `rtk gql` — GraphQL security probe. Tests introspection exposure,
+//! `krafter red-team gql` — GraphQL security probe. Tests introspection exposure,
 //! query batching, alias-based rate-limit bypass, and GET-based queries.
 
 mod args;

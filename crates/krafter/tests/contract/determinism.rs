@@ -1,5 +1,5 @@
 mod common;
-use common::{Repo, run_ctk};
+use common::{Repo, run_contract};
 
 /// Same branch + same base -> byte-identical JSON. The contract is a function of
 /// repo state only: no wall-clock, no ordering that depends on scheduling.
@@ -18,8 +18,8 @@ fn assess_is_byte_identical_across_runs() {
     repo.write("b.rs", "pub fn b() {}\npub fn c(z: u8) -> u8 { z }\n");
     repo.commit_all("churn the contract");
 
-    let first = run_ctk(repo.path(), &["--base", "main", "assess"]);
-    let second = run_ctk(repo.path(), &["--base", "main", "assess"]);
+    let first = run_contract(repo.path(), &["--base", "main", "assess"]);
+    let second = run_contract(repo.path(), &["--base", "main", "assess"]);
     assert_eq!(first, second, "assess must be deterministic");
     assert_eq!(first["semver_impact"], "major");
 }

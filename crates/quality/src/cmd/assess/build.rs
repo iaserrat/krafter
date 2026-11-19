@@ -36,6 +36,8 @@ pub fn build(p: &FnPair, ctx: &RepoContext) -> Option<Candidate> {
     }
     let churn = ctx.churn.get(&p.path).copied().unwrap_or(0);
     Some(Candidate {
+        id: String::new(),
+        accepted: false,
         path: p.path.clone(),
         function: p.name.clone(),
         start_line: after.start_line,

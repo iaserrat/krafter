@@ -22,7 +22,7 @@ pub fn resume(session: &mut Session) {
         session.dedup.entry(key).or_insert(finding);
     }
     eprintln!(
-        "[rtk] resumed from {}: +{} corpus, {} coverage buckets, {} findings",
+        "krafter: resumed from {}: +{} corpus, {} coverage buckets, {} findings",
         path.display(),
         session.corpus.len() - before,
         session.seen.len(),

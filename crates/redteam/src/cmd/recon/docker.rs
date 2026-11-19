@@ -8,11 +8,11 @@ pub fn ps() -> Vec<Value> {
     {
         Ok(out) if out.status.success() => out.stdout,
         Ok(_) => {
-            eprintln!("[rtk][warn] `docker ps` returned non-zero (daemon down?)");
+            eprintln!("krafter: warning: `docker ps` returned non-zero (daemon down?)");
             return Vec::new();
         }
         Err(_) => {
-            eprintln!("[rtk][warn] docker not found on PATH; skipping container enumeration");
+            eprintln!("krafter: warning: docker not found on PATH; skipping container enumeration");
             return Vec::new();
         }
     };

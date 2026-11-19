@@ -9,7 +9,7 @@ const COUNT: &str = "20";
 fn race_clears_locked_idempotent_endpoint() {
     let port = race_fixtures::start_fixture();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(&cfg, &["race", "--url", "/locked", "--count", COUNT]);
+    let v = common::run_red_team_mutating(&cfg, &["race", "--url", "/locked", "--count", COUNT]);
     let verdict = v["verdict"].as_str().unwrap();
     assert!(
         v["successes"].as_u64().unwrap() > 1,
@@ -32,7 +32,7 @@ fn race_clears_locked_idempotent_endpoint() {
 fn race_flags_double_spend() {
     let port = race_fixtures::start_fixture();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(&cfg, &["race", "--url", "/nolock", "--count", COUNT]);
+    let v = common::run_red_team_mutating(&cfg, &["race", "--url", "/nolock", "--count", COUNT]);
     let verdict = v["verdict"].as_str().unwrap();
     assert!(
         v["distinct_successes"].as_u64().unwrap() > 1,

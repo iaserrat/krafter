@@ -1,10 +1,10 @@
 # krafter red-team — engineering practice
 
-`krafter red-team` is an offensive toolkit (Rust CLI) driven by the `red-team-branch` skill in
+`krafter red-team` is an offensive toolkit (Rust CLI) driven by the `krafter:red-team` skill in
 Phase 3 to break a branch against a **local** instance. It is a set of precise
 probes, not a scanner. The whole tree is ~6k LOC and stays that way on purpose.
 
-The non-negotiable rules below are enforced by shell gates, not opinion. Run
+The non-negotiable rules below are enforced by `cargo xtask check`, not opinion. Run
 `cargo xtask check` before every commit and `cargo test --workspace` before you call work done.
 A change that fails a gate is not "almost there" — it is broken.
 
@@ -40,7 +40,7 @@ into a finding:
 
 - **stdout = exactly one JSON document.** Emit it through the single sink
   `cmd::emit(&json!({...}))`. Nothing else may touch stdout.
-- **stderr = human progress and warnings** (`eprintln!`, `[rtk][WARN] ...`).
+- **stderr = human progress and warnings** (`eprintln!`, `krafter: warning: ...`).
 - **Local-only by default.** Every outbound request resolves through
   `cmd::base_spec` → `http::guard_target`, which refuses non-local hosts unless
   the host is in `safety.allow_hosts` or `--allow-remote` is passed. Never route
@@ -56,7 +56,7 @@ into a finding:
 
 ## Architecture — small files, no god modules
 
-- `src/lib.rs` `run` is a thin shell: parse CLI → load `Config` → build `Ctx` → apply
+- `src/cli/` is a thin shell: parse CLI → load `Config` → build `Ctx` → apply
   flag overrides → dispatch. No business logic lives here.
 - **Every subcommand is a module *directory*** under `src/cmd/`, never a single
   `.rs` file. Shape:
@@ -101,10 +101,10 @@ and inline literals are fine in tests), but **not** from the 100-LOC ceiling.
 
 - Integration tests in `crates/krafter/tests/red_team/` spin up a real `tiny_http` server on an
   ephemeral `127.0.0.1:0` port, run the **actual compiled binary**
-  (`CARGO_BIN_EXE_krafter red-team`) via the shared `common::{run_rtk, write_config,
+  (`CARGO_BIN_EXE_krafter red-team`) via the shared `common::{run_red_team, write_config,
   start_server}`, and assert on the parsed-JSON result. Test what the agent
   sees, not internal calls.
-- `run_rtk` panics if stdout isn't valid JSON — that alone guards the contract.
+- `run_red_team` panics if stdout isn't valid JSON — that alone guards the contract.
 - Crypto is pinned to **known-answer vectors** (the HMAC vector in
   `crates/krafter/tests/red_team/sign.rs`). Security-critical helpers like `guard_target` get
   **adversarial** unit tests (lookalike-bypass hosts: `127.0.0.1.evil.com`,
@@ -130,7 +130,7 @@ and inline literals are fine in tests), but **not** from the 100-LOC ceiling.
 1. `src/cmd/<name>/` with `mod.rs` (`run`) + `args.rs` (`Args`) + responsibility
    files + `tests.rs`.
 2. Wire `pub mod <name>;` into `src/cmd/mod.rs` and add the variant + dispatch
-   arm in `src/lib.rs`.
+   arm in `src/cli/run.rs`.
 3. Emit one JSON doc via `cmd::emit`; route every request through
    `cmd::base_spec` so the local-only guard always applies.
 4. Add an integration test that drives the real binary against `start_server`.

@@ -1,7 +1,7 @@
 # krafter contract — engineering practice
 
 `krafter contract` is the deterministic measurement engine (Rust CLI) driven by the
-`contract-branch` skill. It extracts a file's **public contract surface** (every
+`krafter:contract` skill. It extracts a file's **public contract surface** (every
 public function, method, type, field, variant, constant, and alias, each with a
 normalized signature and a visibility), diffs that surface across two git refs,
 and emits **reason-coded breaking-change candidates** with an overall semver
@@ -9,7 +9,7 @@ impact and an optional CI gate — and **nothing else**. It does not decide what
 "truly breaking"; it produces the facts the skill ranks and cites. The tree stays
 small on purpose.
 
-The non-negotiable rules below are enforced by shell gates, not opinion. Run
+The non-negotiable rules below are enforced by `cargo xtask check`, not opinion. Run
 `cargo xtask check` before every commit and `cargo test --workspace` before you call work done. A
 change that fails a gate is not "almost there" — it is broken.
 
@@ -50,8 +50,8 @@ into a finding:
   (`sig::canonical`) that also eats a wrapped list's trailing comma, so
   reformatting, reordering members, and rewriting bodies never read as a contract
   change. Members match by qualified name, so reordering fields/variants is silent.
-- **Schema-versioned.** Reports carry a `schema` string (`ctk.assess/v2`,
-  `ctk.surface/v1`). Bump it when the shape changes.
+- **Schema-versioned.** Reports carry a `schema` string (`krafter.contract.assess/v2`,
+  `krafter.contract.surface/v2`). Bump it when the shape changes.
 - **Parse / contract honesty.** An unknown extension or a grammar that fails to
   load yields `vis_supported=false` (reported `unmeasured`); a syntax error
   yields `parse_ok=false` with whatever parsed. Never a silent empty contract.

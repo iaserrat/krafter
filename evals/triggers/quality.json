@@ -1,0 +1,15 @@
+[
+  {"query": "did this branch make the code worse?", "should_trigger": true},
+  {"query": "what got more complex in my changes? the billing service feels like it doubled in size", "should_trigger": true},
+  {"query": "I think I copy-pasted half of the export logic, can you check how much duplication I introduced", "should_trigger": true},
+  {"query": "where's the riskiest code this PR touches?", "should_trigger": true},
+  {"query": "give me reproducible maintainability numbers for the diff against main, not opinions", "should_trigger": true},
+  {"query": "did I forget to update something? usually when OrderService changes, the serializer changes too", "should_trigger": true},
+  {"query": "is processPayment getting too tangled after my last few commits", "should_trigger": true},
+  {"query": "set up a complexity regression gate for PRs", "should_trigger": true},
+  {"query": "what methods should my new RateLimiter class expose?", "should_trigger": false},
+  {"query": "is TextDocument just a pass-through wrapper around TextArea?", "should_trigger": false},
+  {"query": "refactor parse_config to be shorter", "should_trigger": false},
+  {"query": "fix the failing clippy warnings", "should_trigger": false},
+  {"query": "review my essay about burnout for flow and grammar", "should_trigger": false}
+]

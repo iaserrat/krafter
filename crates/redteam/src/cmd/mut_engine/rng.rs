@@ -21,7 +21,7 @@ impl Rng {
         Self { x: sm(), y: sm() }
     }
 
-    pub fn next(&mut self) -> u64 {
+    pub fn draw(&mut self) -> u64 {
         let xp = self.x;
         self.x = ROMU_MUL.wrapping_mul(self.y);
         self.y = self.y.wrapping_sub(xp).rotate_left(ROMU_ROTATE);
@@ -32,19 +32,19 @@ impl Rng {
         if n == 0 {
             0
         } else {
-            (self.next() % n as u64) as usize
+            (self.draw() % n as u64) as usize
         }
     }
 
     pub fn bool(&mut self) -> bool {
-        self.next() & 1 == 1
+        self.draw() & 1 == 1
     }
 
     pub fn byte(&mut self) -> u8 {
-        self.next() as u8
+        self.draw() as u8
     }
 
     pub fn u32(&mut self) -> u32 {
-        self.next() as u32
+        self.draw() as u32
     }
 }

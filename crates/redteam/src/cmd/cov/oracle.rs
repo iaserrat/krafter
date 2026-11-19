@@ -50,7 +50,7 @@ fn transport_mask(o: &Outcome) -> Option<u8> {
 // Raw reflection requires baseline subtraction: present in the response AND
 // absent from the baseline body, else a constant body is a false positive.
 fn reflected(o: &Outcome, base: &Outcome, payload: &[u8]) -> bool {
-    !payload.is_empty()
+    scan::proves_unescaped(payload)
         && scan::contains(&o.body_raw, payload)
         && !scan::contains(&base.body_raw, payload)
 }

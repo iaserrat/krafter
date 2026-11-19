@@ -1,7 +1,7 @@
 # krafter contract — contract toolkit
 
 A self-contained Rust CLI that produces the **deterministic measurements** the
-`contract-branch` skill judges from. It extracts a file's **public contract
+`krafter:contract` skill judges from. It extracts a file's **public contract
 surface** — every public function, method, type, field, variant, constant, and
 alias, each with a normalized signature and a visibility — and diffs that surface
 across two git refs into ranked, reason-coded **breaking-change candidates** with
@@ -47,7 +47,7 @@ empty contract.
 
 ```bash
 krafter contract --base main assess
-# -> { "command":"assess","schema":"ctk.assess/v2","base":"main",
+# -> { "command":"assess","schema":"krafter.contract.assess/v2","base":"main",
 #      "semver_impact":"major",
 #      "gate":{ "impact":"major","tripped":false,"suppressed":0 },
 #      "candidates":[
@@ -82,7 +82,7 @@ The building block (no git) — the full contract surface of given files:
 
 ```bash
 krafter contract surface --paths src/api.rs
-# -> { "command":"surface","schema":"ctk.surface/v1",
+# -> { "command":"surface","schema":"krafter.contract.surface/v2",
 #      "files":[ { "path":"src/api.rs","lang":"rust","parse_ok":true,"vis_supported":true,
 #        "symbols":[
 #          { "name":"Config","kind":"Struct","visibility":"public","signature":"pub struct Config", ... },
@@ -106,8 +106,8 @@ gate decision but still reported (`suppressed: true`), and `semver_impact` alway
 reflects the unfiltered truth:
 
 ```bash
-printf 'REMOVED lib.rs legacy_api\n' > .ctk-baseline
-krafter contract --base main assess --fail-on major --baseline .ctk-baseline
+printf 'REMOVED lib.rs legacy_api\n' > .contract-baseline
+krafter contract --base main assess --fail-on major --baseline .contract-baseline
 ```
 
 Exit codes: `0` clean (or gate not tripped), `2` gate tripped, `1` an error

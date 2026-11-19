@@ -5,10 +5,14 @@
 //!   - stdout = a single JSON document with the result (parse this)
 //!   - stderr = human-readable progress / warnings
 //!   - deterministic: every signal is a function of repo state, no wall-clock
-mod cmd;
+pub mod calibration;
+pub mod cmd;
 mod engine;
 mod git;
+mod hooks;
 mod util;
+
+pub use hooks::{Regression, file_regressions};
 
 use clap::Subcommand;
 
@@ -38,6 +42,10 @@ enum Cmd {
     Dup(cmd::dup::Args),
     /// Temporal coupling: files that historically co-change but the branch missed.
     Coupling(cmd::coupling::Args),
+    /// The languages each group measures, printed from the engines themselves.
+    Languages(cmd::languages::Args),
+    /// The repository's own linter, filtered to the lines this change touched.
+    Lint(cmd::lint::Args),
 }
 
 /// Resolve repo + base and run the command; prints one JSON document.
@@ -51,5 +59,13 @@ pub fn run(cli: Cli) -> anyhow::Result<()> {
         Cmd::Calibrate(a) => cmd::calibrate::run(a, &ctx),
         Cmd::Dup(a) => cmd::dup::run(a, &ctx),
         Cmd::Coupling(a) => cmd::coupling::run(a, &ctx),
+        Cmd::Languages(a) => cmd::languages::run(a, &ctx),
+        Cmd::Lint(_) => cmd::lint::run(&ctx),
     }
+}
+
+/// Whether the metrics engine parses this path at all. `krafter scope` reports
+/// the answer instead of a documented list.
+pub fn measures(path: &str) -> bool {
+    rust_code_analysis::get_language_for_file(std::path::Path::new(path)).is_some()
 }

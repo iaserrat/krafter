@@ -1,0 +1,78 @@
+//! Input reaching an interpreter the application feeds it to.
+
+use super::super::{Rule, Taint};
+
+pub(super) const RULES: &[Rule] = &[
+    Rule {
+        class: r#"sql_injection"#,
+        cwe: r#"CWE-89"#,
+        severity: r#"critical"#,
+        taint: Taint::Required,
+        probe: r#"fuzz"#,
+        sink: r#"(?:mysqli_query|mysqli_multi_query|pg_query|->query|->exec)\s*\("#,
+        safe: r#"bind_param|bindValue|->prepare\("#,
+    },
+    Rule {
+        class: r#"command_injection"#,
+        cwe: r#"CWE-78"#,
+        severity: r#"critical"#,
+        taint: Taint::Required,
+        probe: r#"fuzz"#,
+        sink: r#"\b(?:shell_exec|system|passthru|popen|proc_open|exec|pcntl_exec)\s*\("#,
+        safe: r#"escapeshellarg|escapeshellcmd"#,
+    },
+    Rule {
+        class: r#"code_injection"#,
+        cwe: r#"CWE-94"#,
+        severity: r#"critical"#,
+        taint: Taint::Required,
+        probe: r#"fuzz"#,
+        sink: r#"\b(?:eval|assert|create_function)\s*\(|\bpreg_replace\s*\("#,
+        safe: r#"preg_replace_callback"#,
+    },
+    Rule {
+        class: r#"deserialization"#,
+        cwe: r#"CWE-502"#,
+        severity: r#"critical"#,
+        taint: Taint::Optional,
+        probe: r#"fuzz"#,
+        sink: r#"\bunserialize\s*\("#,
+        safe: r#"allowed_classes"#,
+    },
+    Rule {
+        class: r#"header_injection"#,
+        cwe: r#"CWE-113"#,
+        severity: r#"high"#,
+        taint: Taint::Required,
+        probe: r#"fuzz"#,
+        sink: r#"\bheader\s*\("#,
+        safe: r#"rawurlencode|urlencode"#,
+    },
+    Rule {
+        class: r#"ldap_injection"#,
+        cwe: r#"CWE-90"#,
+        severity: r#"high"#,
+        taint: Taint::Required,
+        probe: r#"fuzz"#,
+        sink: r#"ldap_search\s*\(|ldap_list\s*\("#,
+        safe: r#"ldap_escape"#,
+    },
+    Rule {
+        class: r#"xpath_injection"#,
+        cwe: r#"CWE-643"#,
+        severity: r#"high"#,
+        taint: Taint::Required,
+        probe: r#"fuzz"#,
+        sink: r#"->xpath\s*\("#,
+        safe: r#"DOMXPath::quote"#,
+    },
+    Rule {
+        class: r#"redos"#,
+        cwe: r#"CWE-1333"#,
+        severity: r#"medium"#,
+        taint: Taint::Optional,
+        probe: r#"fuzz"#,
+        sink: r#"\([^()\n]{1,40}[+*][^()\n]{0,10}\)[+*?]"#,
+        safe: r#""#,
+    },
+];

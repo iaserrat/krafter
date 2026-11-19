@@ -38,9 +38,25 @@ pub fn apply_baseline(candidates: &mut [Candidate], baseline: &BTreeSet<String>)
     }
 }
 
+/// Give every candidate its stable id and accepted flag. Contract symbols are
+/// unique per file, so the occurrence index is a guard, not a discriminator;
+/// an accepted finding leaves the gate decision but stays in the report.
+pub fn apply_accepted(candidates: &mut [Candidate], accepted: &BTreeSet<String>) {
+    let mut seen: std::collections::BTreeMap<(String, String), u32> = Default::default();
+    for c in candidates.iter_mut() {
+        let n = seen.entry((c.path.clone(), c.symbol.clone())).or_insert(0);
+        c.id = repo::id::make('c', c.reason.code(), &c.path, &c.symbol, *n);
+        c.accepted = accepted.contains(&c.id);
+        if c.accepted {
+            c.suppressed = true;
+        }
+        *n += 1;
+    }
+}
+
 /// Impact of the non-suppressed candidates (what the gate judges).
 pub fn effective_impact(candidates: &[Candidate]) -> &'static str {
-    let live = || candidates.iter().filter(|c| !c.suppressed);
+    let live = || candidates.iter().filter(|c| !c.suppressed && c.public);
     if live().any(|c| c.breaking) {
         MAJOR
     } else if live().next().is_some() {

@@ -6,7 +6,7 @@ use cors_fixtures::start_safe_cors_server;
 #[test]
 fn cors_clears_safe_own_origin_allowlist() {
     let cfg = common::write_config(start_safe_cors_server());
-    let v = common::run_rtk(&cfg, &["cors", "--url", "/", "--preflight"]);
+    let v = common::run_red_team(&cfg, &["cors", "--url", "/", "--preflight"]);
     assert_eq!(v["verdict"], "CORS SAFE", "results: {:?}", v["results"]);
     assert_eq!(v["total_issues"], 0);
 }
@@ -15,7 +15,7 @@ fn cors_clears_safe_own_origin_allowlist() {
 fn cors_probe_runs_and_returns_json() {
     let port = common::start_server();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(
+    let v = common::run_red_team(
         &cfg,
         &[
             "cors",
@@ -33,7 +33,7 @@ fn cors_probe_runs_and_returns_json() {
 fn cors_accepts_custom_origins() {
     let port = common::start_server();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(
+    let v = common::run_red_team(
         &cfg,
         &[
             "cors",
@@ -53,7 +53,7 @@ fn cors_accepts_custom_origins() {
 fn cors_detects_reflected_origin_with_credentials() {
     let port = common::start_server();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(
+    let v = common::run_red_team(
         &cfg,
         &["cors", "--url", "/cors", "--origin", "https://evil.com"],
     );

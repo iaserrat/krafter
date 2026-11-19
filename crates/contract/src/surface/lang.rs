@@ -1,11 +1,11 @@
-//! Map a file path to the language whose contract ctk knows how to read, and to
+//! Map a file path to the language whose contract krafter contract knows how to read, and to
 //! the tree-sitter grammar that parses it. One uniform parse mechanism; the
 //! per-language *rules* live in `rules/`. A path with no known extension yields
 //! `None` and is reported unmeasured.
 
 use tree_sitter::Language;
 
-/// A language ctk extracts a public contract from. `Tsx` also parses plain JS
+/// A language krafter contract extracts a public contract from. `Tsx` also parses plain JS
 /// and JSX (the TSX grammar is a superset); `Ts` parses `.ts`/`.mts`/`.cts`.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Lang {

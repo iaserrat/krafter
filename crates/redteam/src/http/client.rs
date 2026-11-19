@@ -38,7 +38,7 @@ fn default_headers(headers: &BTreeMap<String, String>) -> HeaderMap {
             (Ok(name), Ok(value)) => {
                 map.insert(name, value);
             }
-            _ => eprintln!("[rtk][warn] skipping invalid default header '{key}'"),
+            _ => eprintln!("krafter: warning: skipping invalid default header '{key}'"),
         }
     }
     map

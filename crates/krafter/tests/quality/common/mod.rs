@@ -58,7 +58,7 @@ pub fn git(repo: &Path, args: &[&str]) {
     assert!(status.success(), "git {args:?} failed");
 }
 
-pub fn run_cqt(repo: &Path, args: &[&str]) -> serde_json::Value {
+pub fn run_quality(repo: &Path, args: &[&str]) -> serde_json::Value {
     let mut full = vec![
         "quality".to_string(),
         "--repo".to_string(),
@@ -71,7 +71,7 @@ pub fn run_cqt(repo: &Path, args: &[&str]) -> serde_json::Value {
         .unwrap();
     assert!(
         out.status.success(),
-        "cqt {args:?} failed: {}",
+        "krafter quality {args:?} failed: {}",
         String::from_utf8_lossy(&out.stderr)
     );
     serde_json::from_slice(&out.stdout).expect("stdout must be a single JSON document")

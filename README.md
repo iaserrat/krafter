@@ -29,7 +29,13 @@ at a real `file:line`. If it can't measure it, it doesn't report it.
 
 ## Skills
 
-### 🔬 quality-branch — did this branch make the code worse?
+### ✅ check — is this ready to merge?
+
+Runs all three measurements at once, verifies the candidates in parallel, and
+answers merge, merge with follow-ups, or fix first. Points to the full review
+where a signal needs depth.
+
+### 🔬 quality — did this change make the code worse?
 
 `krafter quality` (part of the bundled Rust binary) measures the diff and ranks the findings:
 
@@ -43,7 +49,7 @@ code," reproducible maintainability assessments.
 **Not for:** style nits, formatting, or applying the fixes. It assesses, never
 fixes.
 
-### 🗡️ red-team-branch — is this branch exploitable?
+### 🗡️ red-team — is this change exploitable?
 
 `krafter red-team` (part of the bundled Rust binary) treats the diff as hostile and finds the path an
 attacker would actually walk:
@@ -58,7 +64,7 @@ security holes," exploit-first threat assessment.
 **Not for:** systems you are not authorized to test, or patching the holes. It
 reports, never fixes.
 
-### 📐 contract-branch — does this branch break its callers?
+### 📐 contract — does this change break its callers?
 
 `krafter contract` (part of the bundled Rust binary), built on tree-sitter, extracts the branch's full
 public contract and diffs it against the base, flagging only real shape changes:
@@ -78,7 +84,7 @@ only a real token change surfaces. Reads contracts from Rust,
 TypeScript/JavaScript, Python, and Go.
 
 **Use it for:** "is this a breaking change," "will this break callers," "what
-semver bump does this PR need," public API/ABI review, a merge gate.
+semver bump does this PR need," public API review, a merge gate.
 **Not for:** patching the break, or languages outside the four (reported
 unmeasured). It reports, never fixes.
 
@@ -98,47 +104,50 @@ takes a few minutes once.
 
 ## Usage
 
-Invoke a skill **manually by name (recommended)** — explicit and deterministic
-about which reviewer runs:
+krafter works on uncommitted work, a branch, a commit range or a PR. Ask in
+plain language, or name the reviewer:
 
 ```
-/quality-branch
-/red-team-branch
-/contract-branch
+/krafter:check            is this ready to merge?
+/krafter:quality          did this make the code worse?
+/krafter:contract         is this a breaking change? what semver bump?
+/krafter:red-team         is this exploitable?
 ```
 
-Or trigger from natural language and let Claude pick the reviewer:
+### Hooks
 
-```
-review the code quality of this branch
-red-team this PR before I merge it
-is this branch a breaking change?
-```
+With the default `hook_mode` of `context`, krafter also works without being asked:
 
-Either way, each skill operates on the current branch's diff against its base.
+| When | What happens |
+|---|---|
+| Session start | Builds the binary in the background on first use. |
+| You ask for a review | Points Claude at the matching skill. |
+| Claude edits a file | Reports a public API break, a function pushed above the repo's p95 complexity, or a new route or sink, at most once each. |
+| `git commit` | Checks the branch in the background and wakes Claude only if something needs attention. |
+| `git push`, `gh pr create` | Checks the branch first and tells Claude what fails. |
+
+`block` also refuses the push, the PR and the end of a turn while unaccepted
+failures remain; `off` disables hooks. Accept an intended finding with
+`krafter accept <id> --reason '...'` (recorded in `.krafter/accepted`).
+
+The CLI contract every skill, agent and hook drives is in
+[CLI-CAPABILITIES.md](CLI-CAPABILITIES.md): output shapes, exit codes, and the
+limit past which each command reports "unmeasured" instead of guessing.
 
 ## Layout
 
 ```
 krafter/
-├── .claude-plugin/
-│   ├── plugin.json              plugin manifest
-│   └── marketplace.json         marketplace catalog (self-hosted)
-├── bin/krafter                  launcher on Claude's PATH; builds the binary on first use
-├── Cargo.toml                   virtual workspace manifest
-├── crates/
-│   ├── krafter/                 the binary: one command group per skill, all integration tests
-│   ├── repo/                    git access + guarded source reader (quality, contract)
-│   ├── quality/                 `krafter quality`: complexity measurement
-│   ├── contract/                `krafter contract`: breaking-change detection
-│   ├── redteam/                 `krafter red-team`: local-only offensive probes
-│   └── xtask/                   `cargo xtask check`: rustfmt, clippy, structural gates
-├── CHANGELOG.md                 release notes
-├── LICENSE                      MIT
-└── skills/
-    ├── quality-branch/
-    ├── red-team-branch/
-    └── contract-branch/
+├── .claude-plugin/              plugin manifest (with hook_mode and open_report options) and marketplace
+├── bin/krafter                  launcher on Claude's PATH; builds the binary, never blocks a hook
+├── hooks/hooks.json             session start, prompt routing, post-edit, commit, push and stop hooks
+├── skills/                      check, quality, contract, red-team (each with references/)
+├── agents/                      quality-verifier, contract-verifier, attack-hypothesizer, taint-tracer
+├── evals/                       trigger sets and `claude plugin eval` cases
+├── CLI-CAPABILITIES.md          the CLI contract: measurements, output shapes, limits
+├── crates/                      the Rust workspace behind `krafter`
+├── CHANGELOG.md
+└── LICENSE
 ```
 
 ## License

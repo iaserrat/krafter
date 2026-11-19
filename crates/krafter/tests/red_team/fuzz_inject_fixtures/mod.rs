@@ -78,7 +78,7 @@ fn wait_until_ready(port: u16) {
 pub fn run(cfg: &str, extra: &[&str]) -> Value {
     let mut args = vec!["fuzz", "--mutate", "--seed", "7", "--max-exec", "400"];
     args.extend_from_slice(extra);
-    crate::common::run_rtk(cfg, &args)
+    crate::common::run_red_team_mutating(cfg, &args)
 }
 
 pub fn anomalies(v: &Value) -> &Vec<Value> {

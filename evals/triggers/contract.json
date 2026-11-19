@@ -1,0 +1,14 @@
+[
+  {"query": "is this a breaking change?", "should_trigger": true},
+  {"query": "will this PR break anyone calling our SDK?", "should_trigger": true},
+  {"query": "what semver bump does this branch need — I renamed a couple of exported functions", "should_trigger": true},
+  {"query": "I removed the legacy `timeout` field from Config, is that going to hurt downstream crates?", "should_trigger": true},
+  {"query": "is my change to the public API backward compatible?", "should_trigger": true},
+  {"query": "we're cutting 2.4 tomorrow, should it be 3.0 instead given what landed since the last tag", "should_trigger": true},
+  {"query": "add a CI step that fails PRs that break the exported API", "should_trigger": true},
+  {"query": "did I change any endpoint or response schema in a way that breaks the mobile app?", "should_trigger": true},
+  {"query": "bump the version to 1.3.0 in Cargo.toml", "should_trigger": false},
+  {"query": "add a new optional parameter `retries` to fetch_user", "should_trigger": false},
+  {"query": "explain what semantic versioning is", "should_trigger": false},
+  {"query": "design the public API for a token-bucket rate limiter crate", "should_trigger": false}
+]

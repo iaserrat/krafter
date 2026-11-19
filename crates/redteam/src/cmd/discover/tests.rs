@@ -44,3 +44,19 @@ fn flags_hot_paths_only() {
         assert!(!is_sensitive_path(path), "{path} should not be sensitive");
     }
 }
+
+#[test]
+fn protocol_endpoints_are_routes_not_exposures() {
+    for path in [
+        "graphql",
+        "swagger.json",
+        "openapi.json",
+        "metrics",
+        "config",
+    ] {
+        assert!(
+            !is_sensitive_path(path),
+            "{path} is a live route, not a sensitive artifact"
+        );
+    }
+}

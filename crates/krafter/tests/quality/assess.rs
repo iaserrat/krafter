@@ -1,5 +1,5 @@
 mod common;
-use common::{Repo, run_cqt};
+use common::{Repo, run_quality};
 use serde_json::Value;
 
 fn reasons(c: &Value) -> Vec<String> {
@@ -25,9 +25,9 @@ fn assess_ranks_regression_and_flags_biomarkers() {
     );
     repo.commit_all("complicate + wide signature");
 
-    let v = run_cqt(repo.path(), &["--base", "main", "assess"]);
+    let v = run_quality(repo.path(), &["--base", "main", "assess"]);
     assert_eq!(v["command"], "assess");
-    assert_eq!(v["schema"], "cqt.assess/v1");
+    assert_eq!(v["schema"], "krafter.quality.assess/v2");
     let cands = v["candidates"].as_array().unwrap();
 
     // rate: a regression, evidence bundle is fully populated and rank is transparent.
@@ -69,7 +69,7 @@ fn assess_credits_cleanups_as_improved() {
     repo.write("m.rs", "fn f(a: i32) -> i32 { a }");
     repo.commit_all("simplify");
 
-    let v = run_cqt(repo.path(), &["--base", "main", "assess"]);
+    let v = run_quality(repo.path(), &["--base", "main", "assess"]);
     let cands = v["candidates"].as_array().unwrap();
     let f = cands
         .iter()

@@ -26,7 +26,7 @@ pub async fn run(args: Args, ctx: &Ctx) -> anyhow::Result<()> {
     }
     let clients = Clients::new(ctx, args.compare.as_deref())?;
     eprintln!(
-        "[rtk] sweep: {} ids against {} (compare={})",
+        "krafter: sweep: {} ids against {} (compare={})",
         ids.len(),
         spec.url,
         args.compare.as_deref().unwrap_or("none")

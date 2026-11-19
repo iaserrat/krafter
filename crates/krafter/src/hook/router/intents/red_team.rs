@@ -1,0 +1,47 @@
+//! The red team intent.
+
+use super::Intent;
+
+pub(super) const INTENT: Intent = Intent {
+    skill: "krafter:red-team",
+    verbs: &[
+        "red-team",
+        "red team",
+        "pentest",
+        "pen-test",
+        "pen test",
+        "exploit",
+        "attack",
+        "threat model",
+        "threat-model",
+        "secure",
+        "security",
+        "vulnerab",
+        "injection",
+        "idor",
+        "ssrf",
+        "bypass",
+        "attacker",
+        "someone else's",
+        "other users",
+        "try to break",
+    ],
+    nouns: &[
+        "branch",
+        "pr",
+        "diff",
+        "change",
+        "endpoint",
+        "route",
+        "api",
+        "handler",
+        "webhook",
+        "upload",
+        "auth",
+        "login",
+        "controller",
+        "feature",
+        "flow",
+    ],
+    reason: "the change needs an attacker's read before it ships",
+};

@@ -46,6 +46,8 @@ pub fn region(
     });
     let line_length = members.iter().map(span).max().unwrap_or(0);
     Some(CloneGroup {
+        id: String::new(),
+        accepted: false,
         token_length,
         line_length,
         members,

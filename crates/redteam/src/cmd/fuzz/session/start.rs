@@ -26,11 +26,11 @@ impl Session {
         let mut seen = HashSet::new();
         seen.insert(cov::novelty_key(&warmup.base, &canary, b""));
         eprintln!(
-            "[rtk] fuzz(mutate): seed={seed_val} channel={} max-exec={max_exec}",
+            "krafter: fuzz(mutate): seed={seed_val} channel={} max-exec={max_exec}",
             inj.channel_name()
         );
         eprintln!(
-            "[rtk] baseline status={} len={} lat_lower={:.0}ms",
+            "krafter: baseline status={} len={} lat_lower={:.0}ms",
             warmup.base.status, warmup.base.body_len, lat_lower
         );
         Ok(Self {

@@ -14,8 +14,12 @@ anyhow.workspace = true
 quality.workspace = true
 contract.workspace = true
 redteam.workspace = true
+repo.workspace = true
+serde_json.workspace = true
+pulldown-cmark.workspace = true
 
 [dev-dependencies]
+serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 tiny_http.workspace = true
@@ -128,6 +132,10 @@ name = "red_team_headers"
 path = "tests/red_team/headers.rs"
 
 [[test]]
+name = "red_team_redirect"
+path = "tests/red_team/redirect.rs"
+
+[[test]]
 name = "red_team_jwt"
 path = "tests/red_team/jwt.rs"
 
@@ -162,3 +170,27 @@ path = "tests/red_team/sweep.rs"
 [[test]]
 name = "red_team_timing"
 path = "tests/red_team/timing.rs"
+
+[[test]]
+name = "cli_scope"
+path = "tests/cli/scope.rs"
+
+[[test]]
+name = "cli_accept"
+path = "tests/cli/accept.rs"
+
+[[test]]
+name = "cli_check"
+path = "tests/cli/check.rs"
+
+[[test]]
+name = "cli_hook"
+path = "tests/cli/hook.rs"
+
+[[test]]
+name = "cli_report"
+path = "tests/cli/report.rs"
+
+[[test]]
+name = "cli_diff"
+path = "tests/cli/diff.rs"

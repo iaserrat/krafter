@@ -3,7 +3,10 @@ pub fn is_sensitive_path(path: &str) -> bool {
     HOT.iter().any(|needle| path.contains(needle))
 }
 
+// An artifact or a privileged route that must not be publicly readable. A
+// protocol endpoint (graphql, swagger, openapi, metrics) is a live route, not an
+// exposure: a public GraphQL endpoint is a documented surface, not a leak.
 const HOT: &[&str] = &[
     "admin", "debug", ".env", ".git", "backup", "actuator", "console", "internal", "private",
-    "config", "phpinfo", "metrics", "graphql", "swagger", "openapi",
+    "phpinfo",
 ];

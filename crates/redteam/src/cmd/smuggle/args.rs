@@ -19,4 +19,8 @@ pub struct Args {
     pub smuggle_timeout_ms: u64,
     #[arg(long, default_value_t = FOLLOWUP_TIMEOUT_MS)]
     pub followup_timeout_ms: u64,
+    /// Send the payload and the follow-up on one connection, so a poisoned queue
+    /// is visible instead of only the vector being flagged.
+    #[arg(long)]
+    pub pipeline: bool,
 }

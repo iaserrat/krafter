@@ -10,7 +10,7 @@ fn sign_matches_known_hmac_vector() {
             "The quick brown fox jumps over the lazy dog",
         ])
         .output()
-        .expect("run rtk sign");
+        .expect("run krafter red-team sign");
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(
         v["signature"].as_str().unwrap(),

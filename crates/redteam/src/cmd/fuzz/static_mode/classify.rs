@@ -1,5 +1,5 @@
 use super::snippet_len;
-use crate::{cmd::fuzz::Args, http};
+use crate::{cmd, cmd::fuzz::Args, http};
 use serde_json::json;
 
 const LATENCY_MULTIPLIER: u64 = 3;
@@ -65,9 +65,13 @@ fn reasons(
 
 // Baseline subtraction over full body: reflected = present in the response AND
 // absent from the baseline body, so a constant body is not a false positive.
+// A payload with no HTML metacharacter proves nothing about encoding: an echoed
+// `javascript:alert(1)` is inert text whether or not the sink escapes.
 fn reflected(payload: &str, outcome: &http::Outcome, base: &http::Outcome) -> bool {
     let needle = payload.as_bytes();
-    !needle.is_empty() && contains(&outcome.body_raw, needle) && !contains(&base.body_raw, needle)
+    cmd::cov::proves_unescaped(needle)
+        && contains(&outcome.body_raw, needle)
+        && !contains(&base.body_raw, needle)
 }
 
 fn contains(haystack: &[u8], needle: &[u8]) -> bool {

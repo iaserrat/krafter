@@ -1,5 +1,5 @@
 mod common;
-use common::{Repo, run_cqt};
+use common::{Repo, run_quality};
 
 #[test]
 fn hotspot_ranks_churned_complex_file_first() {
@@ -15,7 +15,7 @@ fn hotspot_ranks_churned_complex_file_first() {
     repo.write("cold.rs", "fn c() -> i32 { 1 }");
     repo.commit_all("add cold");
 
-    let v = run_cqt(repo.path(), &["hotspot", "--top", "5"]);
+    let v = run_quality(repo.path(), &["hotspot", "--top", "5"]);
 
     assert_eq!(v["command"], "hotspot");
     let hs = v["hotspots"].as_array().unwrap();

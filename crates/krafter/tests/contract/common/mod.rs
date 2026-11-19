@@ -8,7 +8,7 @@ use std::process::Command;
 use tempfile::TempDir;
 
 mod run;
-pub use run::{Run, candidate, run_ctk, run_ctk_code};
+pub use run::{Run, candidate, run_contract, run_contract_code};
 
 pub struct Repo {
     dir: TempDir,

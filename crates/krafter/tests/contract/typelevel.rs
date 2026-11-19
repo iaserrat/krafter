@@ -1,5 +1,5 @@
 mod common;
-use common::{Repo, candidate, run_ctk};
+use common::{Repo, candidate, run_contract};
 
 /// Type-level contracts: a removed public field, a retyped field, a removed
 /// variant, and a removed public const are each flagged — not just functions.
@@ -22,7 +22,7 @@ fn rust_type_member_changes_are_flagged() {
     );
     repo.commit_all("retype port, drop Slow, drop LIMIT");
 
-    let v = run_ctk(repo.path(), &["--base", "main", "assess"]);
+    let v = run_contract(repo.path(), &["--base", "main", "assess"]);
     assert_eq!(v["semver_impact"], "major");
     assert_eq!(
         candidate(&v, "Config::port").unwrap()["reason"],
@@ -45,7 +45,7 @@ fn rust_field_made_private_is_a_break() {
     repo.write("lib.rs", "pub struct S { token: String }\n");
     repo.commit_all("make token private");
 
-    let v = run_ctk(repo.path(), &["--base", "main", "assess"]);
+    let v = run_contract(repo.path(), &["--base", "main", "assess"]);
     assert_eq!(v["semver_impact"], "major");
     assert!(candidate(&v, "S::token").is_some());
 }
@@ -61,7 +61,7 @@ fn rust_new_variant_is_additive() {
     repo.write("lib.rs", "pub enum E { A, B }\n");
     repo.commit_all("add variant B");
 
-    let v = run_ctk(repo.path(), &["--base", "main", "assess"]);
+    let v = run_contract(repo.path(), &["--base", "main", "assess"]);
     assert_eq!(v["semver_impact"], "minor");
     assert_eq!(candidate(&v, "E::B").unwrap()["reason"], "ADDED");
 }

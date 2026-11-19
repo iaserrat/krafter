@@ -1,5 +1,5 @@
 mod common;
-use common::{Repo, run_cqt};
+use common::{Repo, run_quality};
 
 /// Build history where a.rs and b.rs always change together, c.rs alone.
 fn co_change_repo() -> Repo {
@@ -25,7 +25,7 @@ fn coupling_flags_missing_co_change() {
     repo.write("a.rs", "fn a() { let x = 3; }"); // touch a, NOT b
     repo.commit_all("edit a only");
 
-    let v = run_cqt(
+    let v = run_quality(
         repo.path(),
         &[
             "--base",
@@ -40,7 +40,7 @@ fn coupling_flags_missing_co_change() {
         ],
     );
     assert_eq!(v["command"], "coupling");
-    assert_eq!(v["scope"], "branch");
+    assert_eq!(v["scope"], "worktree");
     let pairs = v["pairs"].as_array().unwrap();
     let ab = pairs
         .iter()
@@ -59,8 +59,7 @@ fn coupling_global_scope_is_unannotated_and_deterministic() {
     let repo = co_change_repo();
     let args = [
         "coupling",
-        "--scope",
-        "global",
+        "--all",
         "--min-shared",
         "2",
         "--min-revs",
@@ -68,7 +67,7 @@ fn coupling_global_scope_is_unannotated_and_deterministic() {
         "--min-degree",
         "0.3",
     ];
-    let v = run_cqt(repo.path(), &args);
+    let v = run_quality(repo.path(), &args);
     let pairs = v["pairs"].as_array().unwrap();
     assert!(
         pairs
@@ -78,5 +77,5 @@ fn coupling_global_scope_is_unannotated_and_deterministic() {
     // global scope carries no branch annotation
     assert!(pairs[0].get("status").is_none());
     // determinism
-    assert_eq!(v, run_cqt(repo.path(), &args));
+    assert_eq!(v, run_quality(repo.path(), &args));
 }

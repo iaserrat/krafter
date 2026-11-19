@@ -14,7 +14,7 @@ fn route_paths(v: &serde_json::Value) -> Vec<String> {
 fn discover_finds_sensitive_routes() {
     let port = common::start_server();
     let cfg = common::write_config(port);
-    let v = common::run_rtk(&cfg, &["discover"]);
+    let v = common::run_red_team(&cfg, &["discover"]);
     let paths = route_paths(&v);
     assert!(
         paths.contains(&"admin".to_string()),
@@ -31,7 +31,7 @@ fn discover_finds_sensitive_routes() {
 #[test]
 fn discover_clears_spa_catch_all() {
     let cfg = common::write_config(discover_safe::spawn(discover_safe::spa_catch_all));
-    let v = common::run_rtk(&cfg, &["discover"]);
+    let v = common::run_red_team(&cfg, &["discover"]);
     let paths = route_paths(&v);
     assert!(
         paths.len() <= 1,
@@ -45,7 +45,7 @@ fn discover_clears_spa_catch_all() {
 #[test]
 fn discover_surfaces_protected_admin() {
     let cfg = common::write_config(discover_safe::spawn(discover_safe::protected));
-    let v = common::run_rtk(&cfg, &["discover"]);
+    let v = common::run_red_team(&cfg, &["discover"]);
     let paths = route_paths(&v);
     assert!(
         paths.contains(&"admin".to_string()),

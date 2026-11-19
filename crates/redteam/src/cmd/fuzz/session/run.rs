@@ -32,7 +32,7 @@ impl Session {
 
     fn after_round(&mut self, round_new: u64) {
         eprintln!(
-            "[rtk] round {}: execs {}/{} unique={} anomalies={} corpus={}",
+            "krafter: round {}: execs {}/{} unique={} anomalies={} corpus={}",
             self.rounds,
             self.exec,
             self.max_exec,
@@ -61,7 +61,7 @@ impl Session {
         if let Some(path) = &self.args.state
             && let Err(e) = fuzz::state::FuzzState::save(path, self)
         {
-            eprintln!("[rtk][warn] state save failed: {e}");
+            eprintln!("krafter: warning: state save failed: {e}");
         }
     }
 }

@@ -1,5 +1,5 @@
 mod common;
-use common::{Repo, candidate, run_ctk};
+use common::{Repo, candidate, run_contract};
 
 const BASE: &str = "pub fn changed(a: i32) -> i32 { a }\n\
                     pub fn gone() {}\n\
@@ -23,7 +23,7 @@ fn assess_flags_every_breaking_reason() {
     );
     repo.commit_all("break the contract");
 
-    let v = run_ctk(repo.path(), &["--base", "main", "assess"]);
+    let v = run_contract(repo.path(), &["--base", "main", "assess"]);
     assert_eq!(v["command"], "assess");
     assert_eq!(v["semver_impact"], "major");
 
@@ -63,7 +63,7 @@ fn assess_additive_only_is_minor() {
     repo.write("api.rs", "pub fn one() {}\npub fn two(x: u8) -> u8 { x }\n");
     repo.commit_all("add surface");
 
-    let v = run_ctk(repo.path(), &["--base", "main", "assess"]);
+    let v = run_contract(repo.path(), &["--base", "main", "assess"]);
     assert_eq!(v["semver_impact"], "minor");
     assert!(
         v["candidates"]
@@ -87,7 +87,7 @@ fn assess_file_deletion_removes_contract() {
     repo.remove("drop.rs");
     repo.commit_all("delete drop.rs");
 
-    let v = run_ctk(repo.path(), &["--base", "main", "assess"]);
+    let v = run_contract(repo.path(), &["--base", "main", "assess"]);
     assert_eq!(v["semver_impact"], "major");
     let dropped = candidate(&v, "dropped").unwrap();
     assert_eq!(dropped["reason"], "REMOVED");

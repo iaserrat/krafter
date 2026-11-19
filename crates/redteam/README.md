@@ -1,6 +1,6 @@
 # krafter red-team — red-team toolkit
 
-A small, self-contained offensive Swiss-army knife that the `red-team-branch`
+A small, self-contained offensive Swiss-army knife that the `krafter:red-team`
 skill drives in **Phase 3 (dynamic)** to actually break a branch against a
 **local** instance. It is not a scanner you point at the internet — it is a set
 of precise probes that turn a static hypothesis into a proven breach.
@@ -27,7 +27,7 @@ See the repo root `README.md` for prerequisites (the Rust toolchain via rustup).
 
 ## Configure
 
-Copy `skills/red-team-branch/redteam.example.toml` to `~/.krafter/redteam.toml`
+Copy `skills/krafter:red-team/redteam.example.toml` to `~/.krafter/redteam.toml`
 and pass `--config ~/.krafter/redteam.toml`. Set `base_url` and the attacker's auth header(s). Every value is
 overridable per command by a flag.
 

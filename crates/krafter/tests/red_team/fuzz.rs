@@ -7,7 +7,7 @@ fn fuzz_state_resume_folds_prior_corpus() {
     let state = std::env::temp_dir().join(format!("rtk_state_{port}.json"));
     let _ = std::fs::remove_file(&state);
     let st = state.to_str().unwrap();
-    let v1 = common::run_rtk(
+    let v1 = common::run_red_team_mutating(
         &cfg,
         &[
             "fuzz",
@@ -24,7 +24,7 @@ fn fuzz_state_resume_folds_prior_corpus() {
     );
     assert!(state.exists(), "state file should be written");
     let c1 = v1["stats"]["corpus_size"].as_u64().unwrap();
-    let v2 = common::run_rtk(
+    let v2 = common::run_red_team_mutating(
         &cfg,
         &[
             "fuzz",

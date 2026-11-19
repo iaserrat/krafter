@@ -22,7 +22,7 @@ impl HitLog {
         if let Some(file) = self.file.as_mut()
             && let Err(e) = writeln!(file, "{line}")
         {
-            eprintln!("[rtk][warn] log write failed: {e}");
+            eprintln!("krafter: warning: log write failed: {e}");
         }
     }
 }

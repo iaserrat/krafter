@@ -41,8 +41,8 @@ fn reflection_detected_on_raw_bytes() {
 // substring (server never echoes input) must NOT be flagged as reflection.
 #[test]
 fn reflection_requires_absent_in_baseline() {
-    let payload = b"admin";
-    let constant = b"welcome, admin panel"; // present in BOTH base and hit
+    let payload = b"<admin>"; // a metacharacter makes the raw match meaningful
+    let constant = b"welcome, <admin> panel"; // present in BOTH base and hit
     let base = outcome(200, constant);
     let hit = outcome(200, constant);
     assert!(
@@ -51,9 +51,27 @@ fn reflection_requires_absent_in_baseline() {
     );
     // A truly reflecting server adds the payload that was absent from baseline.
     let base2 = outcome(200, b"welcome");
-    let hit2 = outcome(200, b"welcome admin");
+    let hit2 = outcome(200, b"welcome <admin>");
     assert!(
         oracle_mask(&hit2, &base2, "rtk0", payload, 9999.0) & B_REFLECT != 0,
         "genuine reflection must set B_REFLECT"
+    );
+}
+
+#[test]
+fn text_echo_without_metacharacters_is_not_raw_reflection() {
+    let base = outcome(200, b"search: ");
+    // `javascript:alert(1)` needs no escaping to be inert: its presence in the
+    // body says nothing about whether the sink encodes.
+    let hit = outcome(200, b"search: javascript:alert(1)");
+    assert_eq!(
+        oracle_mask(&hit, &base, "rtk0", b"javascript:alert(1)", 9999.0) & B_REFLECT,
+        0
+    );
+    // One unescaped bracket does prove the sink passed bytes through.
+    let hit2 = outcome(200, b"search: <svg/onload=1>");
+    assert_ne!(
+        oracle_mask(&hit2, &base, "rtk0", b"<svg/onload=1>", 9999.0) & B_REFLECT,
+        0
     );
 }

@@ -1,5 +1,5 @@
 mod common;
-use common::{Repo, run_ctk};
+use common::{Repo, run_contract};
 
 /// Reformatting, reordering, and rewriting bodies must NOT read as a contract
 /// change — the formatter-proof guarantee. Only real shape changes count.
@@ -20,7 +20,7 @@ fn assess_ignores_formatting_and_body_churn() {
     );
     repo.commit_all("rustfmt + reorder + body rewrite + doc change");
 
-    let v = run_ctk(repo.path(), &["--base", "main", "assess"]);
+    let v = run_contract(repo.path(), &["--base", "main", "assess"]);
     assert_eq!(v["semver_impact"], "none", "no contract change occurred");
     assert!(v["candidates"].as_array().unwrap().is_empty());
 }
@@ -43,7 +43,7 @@ fn type_member_reorder_and_reformat_is_silent() {
     );
     repo.commit_all("reorder + reformat + doc/attr churn");
 
-    let v = run_ctk(repo.path(), &["--base", "main", "assess"]);
+    let v = run_contract(repo.path(), &["--base", "main", "assess"]);
     assert_eq!(v["semver_impact"], "none");
     assert!(v["candidates"].as_array().unwrap().is_empty());
 }

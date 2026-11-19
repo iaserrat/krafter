@@ -22,6 +22,7 @@ pub fn run(a: Args, _ctx: &Ctx) -> anyhow::Result<()> {
     let parse_errors = files.iter().filter(|f| !f.parse_ok).count();
     cmd::emit(&json!({
         "command": "metrics",
+        "schema": "krafter.quality.metrics/v1",
         "files": files,
         "parse_errors": parse_errors,
     }));

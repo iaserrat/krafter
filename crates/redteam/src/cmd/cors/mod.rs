@@ -1,4 +1,4 @@
-//! `rtk cors` — CORS misconfiguration probe. Tests target with multiple
+//! `krafter red-team cors` — CORS misconfiguration probe. Tests target with multiple
 //! Origin headers and flags reflected origins, wildcard credentials,
 //! null-origin acceptance, and preflight bypasses.
 
@@ -28,14 +28,14 @@ pub async fn run(args: Args, ctx: &Ctx) -> anyhow::Result<()> {
     let mut results = Vec::new();
     let mut issues_per_origin = Vec::new();
     for origin in &origins {
-        eprintln!("[rtk] cors: probing origin={origin}");
+        eprintln!("krafter: cors: probing origin={origin}");
         let result = probe::probe(&client, ctx, &args.url, &args.method, origin, &extra).await?;
         let issues = report::classify(&result);
         issues_per_origin.push(issues);
         results.push(result);
     }
     if args.preflight {
-        eprintln!("[rtk] cors: probing preflight");
+        eprintln!("krafter: cors: probing preflight");
         let preflight = probe_preflight(&client, ctx, &args.url, &extra).await;
         results.push(preflight.result);
         issues_per_origin.push(preflight.issues);
