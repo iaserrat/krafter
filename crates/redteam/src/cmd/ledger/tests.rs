@@ -159,3 +159,39 @@ fn the_gate_closes_only_on_the_class_probes_terminal_verdict() {
         );
     }
 }
+
+#[test]
+fn a_weaker_run_does_not_replace_the_class_probes_verdict() {
+    use super::row::{COULD_NOT_REPRODUCE, INCONCLUSIVE, PROVEN, keeps_evidence};
+    let proven = row("r-1", "jwt_no_verify", "critical", PROVEN, "jwt");
+    assert!(
+        keeps_evidence(&proven, INCONCLUSIVE, "jwt"),
+        "a down target erases nothing"
+    );
+    assert!(
+        keeps_evidence(&proven, PROVEN, "headers"),
+        "another probe is not the class's proof"
+    );
+    assert!(
+        !keeps_evidence(&proven, COULD_NOT_REPRODUCE, "jwt"),
+        "a verified fix is recorded"
+    );
+    let open = row(
+        "r-2",
+        "jwt_no_verify",
+        "critical",
+        "NEEDS-DYNAMIC",
+        "static",
+    );
+    assert!(!keeps_evidence(&open, INCONCLUSIVE, "jwt"));
+}
+
+#[test]
+fn add_refuses_a_class_the_gate_could_never_close() {
+    let err = super::row::validate_add("misconfiguration", "high", None).unwrap_err();
+    assert!(err.to_string().contains("jwt_no_verify"), "{err}");
+    assert!(
+        super::row::validate_add("JWT", "high", None).is_ok(),
+        "aliases resolve"
+    );
+}

@@ -103,6 +103,16 @@ pub fn status_from_document(doc: &serde_json::Value) -> &'static str {
         .unwrap_or(INCONCLUSIVE)
 }
 
+/// A row holding its class probe's verdict keeps it against a run that proves less:
+/// another probe's result, or an INCONCLUSIVE run (a down target is not new evidence).
+/// The class probe's own terminal verdict replaces it, so a verified fix is recorded.
+pub fn keeps_evidence(row: &Row, status: &str, mechanism: &str) -> bool {
+    let Some(class) = row.class.as_deref().and_then(crate::cmd::attack::lookup) else {
+        return false;
+    };
+    row.mechanism == class.probe && (mechanism != class.probe || status == INCONCLUSIVE)
+}
+
 pub fn mechanism_from_document(doc: &serde_json::Value) -> &str {
     doc.get("tool")
         .or_else(|| doc.get("probe"))
@@ -129,8 +139,10 @@ pub fn validate_add(class: &str, severity: &str, status: Option<&str>) -> anyhow
             SEVERITIES.join("|")
         );
     }
-    if class.trim().is_empty() {
-        anyhow::bail!("--class must name the attack class");
+    // An unknown class has no probe and no manual step, so its row could never close.
+    if crate::cmd::attack::lookup(class).is_none() {
+        let names: Vec<&str> = crate::cmd::attack::TABLE.iter().map(|c| c.name).collect();
+        anyhow::bail!("unknown class '{class}' (use {})", names.join("|"));
     }
     match status {
         None | Some(NEEDS_DYNAMIC) => Ok(()),

@@ -88,7 +88,7 @@ From the lowest privilege, combine CONFIRMED and likely findings into named kill
 
 ## Phase 3 — Prove it live
 
-Dynamic proof is mandatory when a local instance is reachable and there is a CONFIRMED critical/high, a complete chain, or a NEEDS-DYNAMIC finding. Pick the probe by class from `references/probes.md` and pass `--finding <id>` so the result lands in the ledger. Read-only probes run without asking; ask before the first mutating one. Never fire a destructive sink; record it BLOCKED with `no-non-destructive-proof`.
+Dynamic proof is mandatory when a local instance is reachable and there is a CONFIRMED critical/high, a complete chain, or a NEEDS-DYNAMIC finding. Record each finding first with `krafter red-team ledger add <id> --class <class> --severity <sev>`, using a class `scan` or `plan` printed (an unknown class is refused with the list). Pick the probe by class from `references/probes.md` and pass `--finding <id>` so the result lands in the ledger. Read-only probes run without asking; ask before the first mutating one. Never fire a destructive sink; record it BLOCKED with `no-non-destructive-proof`.
 
 ```bash
 krafter red-team ledger                  # one row per finding and chain, with status and mechanism

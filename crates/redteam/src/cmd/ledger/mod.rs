@@ -213,8 +213,17 @@ pub fn record_probe(id: &str, doc: &serde_json::Value) -> anyhow::Result<()> {
     let path = path()?;
     let mut ledger = load(&path)?;
     let row = ledger.upsert(id);
-    row.status = row::status_from_document(doc).to_string();
-    row.mechanism = row::mechanism_from_document(doc).to_string();
+    let status = row::status_from_document(doc);
+    let mechanism = row::mechanism_from_document(doc);
+    if row::keeps_evidence(row, status, mechanism) {
+        eprintln!(
+            "krafter: ledger: {id} keeps its {} by `{}`; a {status} by `{mechanism}` does not replace it",
+            row.status, row.mechanism
+        );
+        return Ok(());
+    }
+    row.status = status.to_string();
+    row.mechanism = mechanism.to_string();
     row.excerpt = row::excerpt(doc);
     save(&path, &ledger)
 }
