@@ -2,7 +2,7 @@
 name = "krafter"
 description = "One binary for the krafter skills: quality, contract and red-team toolkits"
 # The release version: the plugin manifests and bin/krafter follow it.
-version = "0.4.0"
+version = "0.4.1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
