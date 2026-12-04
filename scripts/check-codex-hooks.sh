@@ -27,6 +27,9 @@ setup() {
 
 run() {
   [ -d "$dir/src" ] || fail "run setup first."
+  codex login status >/dev/null 2>&1 || fail "not logged in; run: CODEX_HOME=\"$CODEX_HOME\" codex login"
+  grep -q 'trusted_hash' "$CODEX_HOME/config.toml" ||
+    fail "hooks not approved; run CODEX_HOME=\"$CODEX_HOME\" codex and approve krafter's hooks"
   sh "$dir/src/bin/krafter" --version >/dev/null || fail "krafter did not build; see ~/.krafter/build.log"
   version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$dir/src/crates/krafter/Cargo.toml" | head -n 1)
   real="${KRAFTER_HOME:-$HOME/.krafter}/$version/bin/krafter"
