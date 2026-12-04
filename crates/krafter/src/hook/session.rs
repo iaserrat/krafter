@@ -38,7 +38,28 @@ new routes, auth or input handling krafter:red-team. krafter hooks will report m
 after edits, commits and before pushes.";
     let mut doc = context("session-start", text);
     doc["hookSpecificOutput"]["additionalContext"] = json!(truncate(text, MAX_SESSION_CONTEXT));
+    if let Some(notice) = update_notice() {
+        doc["systemMessage"] = json!(notice);
+    }
     Ok(Some(doc))
+}
+
+/// bin/krafter writes the version on main to this file, at most daily, offline-tolerant.
+const LATEST_FILE: &str = "latest";
+
+/// A notice when main has a newer version than this binary; None on any doubt.
+fn update_notice() -> Option<String> {
+    let latest = std::fs::read_to_string(repo::home()?.join(LATEST_FILE)).ok()?;
+    let latest = latest.trim();
+    let current = env!("CARGO_PKG_VERSION");
+    let parse = |v: &str| {
+        v.split('.')
+            .map(|part| part.parse::<u64>().ok())
+            .collect::<Option<Vec<u64>>>()
+    };
+    (parse(latest)? > parse(current)?).then(|| {
+        format!("krafter {latest} is out (you have {current}). Update: curl -fsSL https://anomic.dev/krafter | sh")
+    })
 }
 
 pub(super) fn user_prompt(input: &Value) -> Result<Option<Value>> {

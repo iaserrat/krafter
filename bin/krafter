@@ -25,7 +25,22 @@ fi
 if [ -x "$root/target/release/krafter" ]; then
   exec "$root/target/release/krafter" "$@"
 fi
+# The version on main, fetched at most daily in the background; the binary's
+# session-start says when it is newer. Offline, nothing happens.
+latest="$home/latest"
+fetch_latest() {
+  [ -n "$(find "$latest" -mmin -1440 2>/dev/null)" ] && return 0
+  mkdir -p "$home"
+  curl -fsS --max-time 5 https://raw.githubusercontent.com/iaserrat/krafter/main/crates/krafter/Cargo.toml 2>/dev/null |
+    sed -n 's/^version = "\(.*\)"$/\1/p' | head -n 1 >"$latest.tmp" &&
+    [ -s "$latest.tmp" ] && mv "$latest.tmp" "$latest"
+  rm -f "$latest.tmp"
+}
+
 if [ -x "$bin" ]; then
+  if [ "${1-}" = hook ] && [ "${2-}" = session-start ]; then
+    (fetch_latest) </dev/null >/dev/null 2>&1 &
+  fi
   exec "$bin" "$@"
 fi
 

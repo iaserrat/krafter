@@ -8,7 +8,6 @@ const ANCESTOR_SCAN: usize = 500;
 /// `rev-list` starts with `head` itself, whose entry was already missed.
 const FIRST_ANCESTOR: usize = 1;
 const CACHE: &str = "cache";
-const HOME_FALLBACK: &str = ".krafter";
 
 /// The newest ancestor of `head` that has a cache entry, with its numbers.
 pub(super) fn ancestor(repo: &Path, head: &str) -> Option<(String, Vec<f64>)> {
@@ -43,11 +42,7 @@ pub(super) fn write(repo: &Path, commit: &str, sorted: &[f64]) {
     }
 }
 
-fn home() -> Option<PathBuf> {
-    std::env::var_os("KRAFTER_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(HOME_FALLBACK)))
-}
+use repo::home;
 
 fn dir(repo: &Path) -> Option<PathBuf> {
     Some(home()?.join(CACHE).join(key(repo)))

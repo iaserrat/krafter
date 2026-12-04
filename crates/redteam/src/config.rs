@@ -216,12 +216,7 @@ fn split_header(flag: &str, raw: &str) -> anyhow::Result<(String, String)> {
     Ok((key.trim().to_string(), value.trim().to_string()))
 }
 
-/// `$KRAFTER_HOME`, else `$HOME/.krafter`: where the fallback redteam.toml lives.
-fn home() -> Option<PathBuf> {
-    std::env::var_os("KRAFTER_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".krafter")))
-}
+use repo::home;
 
 #[cfg(test)]
 mod ctx_tests {

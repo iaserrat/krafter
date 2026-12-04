@@ -17,6 +17,13 @@ pub use diff::{ChangedFile, changed_files};
 pub use scope::Scope;
 pub use side::Side;
 
+/// `$KRAFTER_HOME`, else `$HOME/.krafter`: builds, caches and the fallback config.
+pub fn home() -> Option<std::path::PathBuf> {
+    std::env::var_os("KRAFTER_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".krafter")))
+}
+
 use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
 use std::process::Command;

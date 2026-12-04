@@ -113,3 +113,30 @@ fn pre_push_gates_a_push_and_ignores_other_shell_commands() {
         assert!(out.stdout.trim().is_empty(), "{command}: {}", out.stdout);
     }
 }
+
+#[test]
+fn session_start_says_when_main_has_a_newer_version() {
+    let repo = seeded();
+    let home = tempfile::tempdir().unwrap();
+    let start = |latest: &str| {
+        std::fs::write(home.path().join("latest"), latest).unwrap();
+        let out = repo.with_env(
+            &["hook", "session-start"],
+            None,
+            &[("KRAFTER_HOME", home.path().to_str().unwrap())],
+        );
+        serde_json::from_str::<serde_json::Value>(&out.stdout).unwrap()
+    };
+    let newer = start("99.0.0\n");
+    assert!(
+        newer["systemMessage"]
+            .as_str()
+            .unwrap()
+            .contains("krafter 99.0.0 is out"),
+        "{newer}"
+    );
+    for same_or_junk in [env!("CARGO_PKG_VERSION"), "0.0.1", "not a version"] {
+        let doc = start(same_or_junk);
+        assert!(doc["systemMessage"].is_null(), "{same_or_junk}: {doc}");
+    }
+}
