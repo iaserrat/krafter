@@ -35,7 +35,15 @@ pub fn template(class: &str) -> Option<Template> {
     Some(match probe {
         "fuzz" => Template {
             probe,
-            command: "fuzz --url '$BASE<ROUTE>?<PARAM>={FUZZ}' --payloads sqli",
+            command: match class.to_ascii_lowercase().as_str() {
+                "path_traversal" | "lfi" => {
+                    "fuzz --url '$BASE<ROUTE>?<PARAM>={FUZZ}' --payloads traversal --match-substr <MARKER>"
+                }
+                "ssti" => {
+                    "fuzz --url '$BASE<ROUTE>?<PARAM>={FUZZ}' --payloads ssti --match-substr 4011"
+                }
+                _ => "fuzz --url '$BASE<ROUTE>?<PARAM>={FUZZ}' --payloads sqli",
+            },
             needs: &[BASE, ROUTE, PARAM],
             mutating: false,
             consent: false,
@@ -47,31 +55,10 @@ pub fn template(class: &str) -> Option<Template> {
             mutating: false,
             consent: false,
         },
-        "traverse" => Template {
-            probe,
-            command: "traverse --url '$BASE<ROUTE>?<PARAM>={FUZZ}' --match-substr <MARKER>",
-            needs: &[BASE, ROUTE, PARAM],
-            mutating: false,
-            consent: false,
-        },
         "redirect" => Template {
             probe,
             command: "redirect --url '$BASE<ROUTE>?<PARAM>={FUZZ}'",
             needs: &[BASE, ROUTE, PARAM],
-            mutating: false,
-            consent: false,
-        },
-        "ssti" => Template {
-            probe,
-            command: "ssti --url '$BASE<ROUTE>?<PARAM>={FUZZ}'",
-            needs: &[BASE, ROUTE, PARAM],
-            mutating: false,
-            consent: false,
-        },
-        "hostheader" => Template {
-            probe,
-            command: "hostheader --url '$BASE/'",
-            needs: &[BASE],
             mutating: false,
             consent: false,
         },

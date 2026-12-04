@@ -58,7 +58,7 @@ const DESTINATION_RULES: &[Rule] = &[
         cwe: r#"CWE-22"#,
         severity: r#"high"#,
         taint: Taint::Required,
-        probe: r#"traverse"#,
+        probe: r#"fuzz"#,
         sink: r#"os\.(?:Open|ReadFile)\(|ioutil\.ReadFile\("#,
         safe: r#"filepath\.Base|filepath\.Clean"#,
     },

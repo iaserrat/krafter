@@ -7,14 +7,11 @@ pub(crate) mod exts;
 pub mod fuzz;
 pub mod gql;
 pub mod headers;
-pub mod identities;
 
-pub mod hostheader;
 pub mod jwt;
 pub mod ledger;
 pub mod matrix;
 pub mod mut_engine;
-pub mod observe;
 pub mod params;
 mod payloads;
 pub mod plan;
@@ -25,13 +22,10 @@ pub mod scan;
 pub mod sign;
 pub mod smuggle;
 mod spec;
-pub mod ssti;
 pub mod sweep;
 pub mod timing;
 pub mod trace;
-pub mod traverse;
 pub mod triage;
-pub mod up;
 
 pub use spec::base_spec;
 

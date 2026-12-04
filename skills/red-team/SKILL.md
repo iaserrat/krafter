@@ -62,10 +62,9 @@ Get a live target and two identities:
 
 ```bash
 krafter red-team recon --docker          # what is already listening
-krafter red-team identities              # seeded test users; --login <name> to make a profile
 ```
 
-If nothing is running, `krafter red-team up --mutating` boots the repo's local stack; ask first. Then run the credential-free baseline on every assessment, because its findings stand on their own:
+Take the identities from the repo's seeders or fixtures and pass them as `--auth` and `--profile`. If nothing is running, ask the user to start the local stack. Then run the credential-free baseline on every assessment, because its findings stand on their own:
 
 ```bash
 krafter red-team --base-url <url> headers --url /

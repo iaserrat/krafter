@@ -49,12 +49,6 @@ pub(crate) enum Cmd {
     Headers(cmd::headers::Args),
     /// Open redirect: does the target send the client to an attacker host?
     Redirect(cmd::redirect::Args),
-    /// Path traversal / LFI: does a request read a file the route never served?
-    Traverse(cmd::traverse::Args),
-    /// Template injection: does the server evaluate what it was given?
-    Ssti(cmd::ssti::Args),
-    /// Host header injection: is the attacker's host reflected?
-    Hostheader(cmd::hostheader::Args),
     /// Code-level vulnerability patterns on the change, with reachability.
     Scan(cmd::scan::Args),
     /// The change's attack surface: routes, guards, sinks, unchanged facts.
@@ -63,12 +57,6 @@ pub(crate) enum Cmd {
     Plan(cmd::plan::Args),
     /// Proof ledger: record findings, block legitimately, gate the report.
     Ledger(cmd::ledger::Args),
-    /// Seeded test users, with the source line that proves each one.
-    Identities(cmd::identities::Args),
-    /// Boot the repository's docker-compose stack and report its base URL.
-    Up(cmd::up::Args),
-    /// Watch a log or container for the line a probe should have caused.
-    Observe(cmd::observe::Args),
     /// Static path from one handler input to the sinks it reaches.
     Trace(cmd::trace::Args),
 }
@@ -124,7 +112,7 @@ pub struct Cli {
     pub(crate) auth: Vec<String>,
 
     /// Named identity, used by cross-user probes (`--profile b`). From
-    /// redteam.toml or `identities --login`; `anon` sends no headers.
+    /// redteam.toml `[profiles.NAME]`; `anon` sends no headers.
     #[arg(long, global = true, value_name = "name: Header: value")]
     pub(crate) profile: Vec<String>,
 
@@ -176,16 +164,10 @@ async fn dispatch(cli: Cli) -> anyhow::Result<()> {
         Cmd::Gql(a) => cmd::gql::run(a, &ctx).await,
         Cmd::Headers(a) => cmd::headers::run(a, &ctx).await,
         Cmd::Redirect(a) => cmd::redirect::run(a, &ctx).await,
-        Cmd::Traverse(a) => cmd::traverse::run(a, &ctx).await,
-        Cmd::Ssti(a) => cmd::ssti::run(a, &ctx).await,
-        Cmd::Hostheader(a) => cmd::hostheader::run(a, &ctx).await,
         Cmd::Scan(a) => cmd::scan::run(a, &repo_ctx),
         Cmd::Triage(a) => cmd::triage::run(a, &repo_ctx),
         Cmd::Plan(a) => cmd::plan::run(a, &repo_ctx, &ctx),
         Cmd::Ledger(a) => cmd::ledger::run(a),
-        Cmd::Identities(a) => cmd::identities::run(a, &ctx, &repo_ctx).await,
-        Cmd::Up(a) => cmd::up::run(a, ctx.mutating),
-        Cmd::Observe(a) => cmd::observe::run(a),
         Cmd::Trace(a) => cmd::trace::run(a),
     }
 }

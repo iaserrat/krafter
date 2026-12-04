@@ -21,8 +21,8 @@ krafter red-team --base-url http://localhost:<port> \
 ```
 
 - `--auth` sets actor A only, so it never leaks into the built-in `anon` control. `--header` is sent by every identity.
-- `krafter red-team identities` lists seeded test users from the repo's seeders, fixtures and compose files, and `identities --login <name>` signs one in against the local instance and stores its headers as a profile. Without a second identity, cross-user probes can only reach `LIKELY`, not `PROVEN`.
-- A config file is read only from `--config <path>` or `./redteam.toml`. The example is `${CLAUDE_SKILL_DIR}/redteam.example.toml`; keep a copy outside the repo because it holds auth headers.
+- Take test users from the repo's seeders, fixtures and compose files. Without a second identity, cross-user probes can only reach `LIKELY`, not `PROVEN`.
+- A config file is read only from `--config <path>`, `./redteam.toml` or `$KRAFTER_HOME/redteam.toml`. The example is `${CLAUDE_SKILL_DIR}/redteam.example.toml`; keep a copy outside the repo because it holds auth headers.
 - `--finding <id>` links the result to a hypothesis or finding id in the ledger.
 
 ## Probe → class table
@@ -47,10 +47,8 @@ krafter red-team --base-url http://localhost:<port> \
 | `gql --url <target> [--introspection] [--batching] [--aliasing]` | schema exposure, batching, alias rate-limit bypass | resource consumption (API4) |
 | `smuggle --url http://host:port [--pipeline]` | CL.TE / TE.CL / TE.TE desync; `--pipeline` sends attack and follow-up on one connection to confirm a queue poison | request smuggling |
 | `redirect --url '/go?next={FUZZ}'` | the target sends the client to an attacker host (protocol-relative and `@` forms included) | open redirect |
-| `traverse --url '/file?n={FUZZ}'` | a request reads a file the route never served, proven by file content | path traversal / LFI |
-| `ssti --url '/hello?name={FUZZ}'` | the server evaluates `{{1337*3}}` to `4011`; an echo cannot | template injection |
-| `hostheader --url /` | the attacker `Host` / `X-Forwarded-Host` is reflected into the body or a redirect | host header injection, cache and reset poisoning |
-| `observe --log <file or container> --pattern <regex>` | attacker input arriving at a sink, from the app's own logs, without firing the sink | breakpoint-style proof |
+| `fuzz --url '/file?n={FUZZ}' --payloads traversal --match-substr root:` | a request reads a file the route never served, proven by file content | path traversal / LFI |
+| `fuzz --url '/hello?name={FUZZ}' --payloads ssti --match-substr 4011` | the server evaluates `{{1337*3}}` to `4011`; an echo cannot | template injection |
 
 ## Plan: the work queue for an agent
 
@@ -73,9 +71,9 @@ krafter red-team scan --scope worktree --min-severity high
 
 ## Read-only vs mutating
 
-Read-only, run without asking against a confirmed-local target: `recon`, `discover`, `params`, `headers`, `cors`, `redirect`, `traverse`, `ssti`, `hostheader`, `sweep`, `matrix` with GET/HEAD, `gql --introspection`, `timing`, `sign`, `jwt`, `observe`.
+Read-only, run without asking against a confirmed-local target: `recon`, `discover`, `params`, `headers`, `cors`, `redirect`, `sweep`, `matrix` with GET/HEAD, `gql --introspection`, `timing`, `sign`, `jwt`.
 
-Mutating, refused by the CLI unless `--mutating` is passed: `bopla`, `race`, `fuzz --mutate`, `smuggle`, `matrix` with POST/PUT/PATCH/DELETE, `up`. Ask the user before the first one, naming the exact command and the finding it proves. Seeded test accounts only.
+Mutating, refused by the CLI unless `--mutating` is passed: `bopla`, `race`, `fuzz --mutate`, `smuggle`, `matrix` with POST/PUT/PATCH/DELETE. Ask the user before the first one, naming the exact command and the finding it proves. Seeded test accounts only.
 
 ## Reading verdicts
 

@@ -81,17 +81,18 @@ fn sweep_proves_idor_with_no_config_file_via_flags() {
     assert!(v["verdict"].as_str().unwrap().contains("PROVEN IDOR"));
 }
 
-// A profile stored by `identities --login` under KRAFTER_HOME is usable by name on the next run.
+// With no ./redteam.toml, the config (and its profiles) comes from $KRAFTER_HOME/redteam.toml.
 #[test]
-fn sweep_uses_a_profile_stored_under_krafter_home() {
+fn sweep_reads_the_config_under_krafter_home() {
     let port = common::start_server();
     let home = std::env::temp_dir().join(format!("krafter-home-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&home);
-    std::fs::create_dir_all(home.join("redteam")).unwrap();
-    std::fs::write(home.join("redteam/profiles.toml"), "[b]\nX-User = \"B\"\n").unwrap();
+    std::fs::create_dir_all(&home).unwrap();
     std::fs::write(
         home.join("redteam.toml"),
-        format!("[http]\nbase_url = \"http://127.0.0.1:{port}\"\nheaders = {{ X-User = \"A\" }}\n"),
+        format!(
+            "[http]\nbase_url = \"http://127.0.0.1:{port}\"\nheaders = {{ X-User = \"A\" }}\n\n[profiles.b]\nX-User = \"B\"\n"
+        ),
     )
     .unwrap();
     let out = std::process::Command::new(env!("CARGO_BIN_EXE_krafter"))

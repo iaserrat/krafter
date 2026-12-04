@@ -4,6 +4,26 @@ All notable changes to krafter are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to
 adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Removed
+
+- **`krafter red-team`**: `traverse`, `ssti`, `hostheader`, `identities`, `up`
+  and `observe`, which had no integration tests. Path traversal and template
+  injection are proven with `fuzz --payloads traversal|ssti --match-substr`;
+  host header injection is a manual step in `plan`.
+
+### Changed
+
+- **`krafter red-team scan`**: function scope, statement extent and assignments
+  come from tree-sitter; a `path.basename`-sanitized copy is no longer reported.
+
+### Fixed
+
+- **`krafter red-team`**: `--dry-run` no longer requires `--mutating`;
+  `$KRAFTER_HOME/redteam.toml` is read as the documented config fallback; fuzz
+  state is no longer saved empty on a serialization error.
+
 ## [0.3.0] - 2026-11-19
 
 ### Added

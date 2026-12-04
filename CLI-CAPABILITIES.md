@@ -39,13 +39,10 @@ The skills, agents and hooks in this repository are written against the CLI desc
 | `contract callers` | contract-verifier |
 | `contract` `version_check` | contract skill, check |
 | `contract` `SCHEMA_CHANGED` (OpenAPI JSON, GraphQL, protobuf) | contract skill |
-| `red-team` probes (recon … hostheader) | red-team skill |
+| `red-team` probes (recon … redirect) | red-team skill |
 | Help text for every `red-team` subcommand and flag | red-team skill |
 | `red-team triage` | red-team, check, hooks |
 | `red-team trace` | taint-tracer |
-| `red-team identities` | red-team skill |
-| `red-team up` | red-team skill |
-| `red-team observe` | red-team skill |
 | `red-team ledger` and `--finding` | red-team skill |
 | `--mutating` guard | red-team skill |
 | `red-team smuggle --pipeline` | red-team skill |
@@ -303,7 +300,7 @@ The README lists what each skill measures and makes no ABI claim, so there is no
 
 ### 10.1 The probes
 
-`recon`, `callback`, `sweep`, `bopla`, `matrix`, `discover`, `params`, `fuzz`, `race`, `timing`, `sign`, `smuggle`, `jwt`, `cors`, `gql`, `headers`, `redirect`, `traverse`, `ssti`, `hostheader`, then the static side: `scan`, `triage`, `plan`, `ledger`, `identities`, `up`, `observe`, `trace`.
+`recon`, `callback`, `sweep`, `bopla`, `matrix`, `discover`, `params`, `fuzz`, `race`, `timing`, `sign`, `smuggle`, `jwt`, `cors`, `gql`, `headers`, `redirect`, then the static side: `scan`, `triage`, `plan`, `ledger`, `trace`.
 
 Every subcommand and flag prints a one-line description in `--help`, which is the flag authority the skill sends Claude to.
 
@@ -325,23 +322,7 @@ Static taint path from a handler input to the sinks it reaches, across function 
 
 Ceiling: the call graph is built from definition names across tracked files, not through imports or types, so a like-named function elsewhere can appear as a hop. `unresolved` lists every edge it could not follow and every sink with no visible input on its line; `alternate_routes` is always empty until a queue/CLI entry analyser exists.
 
-### 10.4 `identities`
-
-- Lists seeded test users from seeders, fixtures, factories and compose files, with role and source `path:line`.
-- `--login <name>` signs that user in against the confirmed-local instance using the seeded test credentials and stores the resulting headers as a profile in `$KRAFTER_HOME/redteam/profiles.toml`. Local hosts only; refuses credentials not found in the repository.
-- Ceiling: the login is a JSON `POST {email, password}` to `--login-path` (default `/login`), and the profile keeps `set-cookie`/`authorization` response headers. A site that logs in with a form body or a different endpoint needs `--login-path` plus a hand-written profile.
-
-### 10.5 `up`
-
-Boots the repository's local stack from the compose file at the root (`docker-compose.yml`, `docker-compose.yaml`, `compose.yml`, `compose.yaml`), waits for an HTTP health response on a published port, and prints `base_url`. Requires `--mutating`.
-
-Ceiling: compose only. A package script or Makefile target is not backgrounded — a tool that starts someone's dev server and forgets to stop it leaves a process behind. Boot those yourself and pass `--base-url`.
-
-### 10.6 `observe --log <file|container> --pattern <regex>`
-
-Tails an application log or `docker logs` and records the first matching line after a probe, as proof that input reached a sink without firing it.
-
-### 10.7 `ledger` and `--finding`
+### 10.4 `ledger` and `--finding`
 
 The proof gate is the tool's, not the skill's prose:
 
@@ -351,11 +332,11 @@ The proof gate is the tool's, not the skill's prose:
 - `ledger check` exits 2 while any critical/high finding or chain is `NEEDS-DYNAMIC`, or is PROVEN only by a mechanism other than the probe the class table names.
 - `ledger --format md` prints the report table.
 
-### 10.8 `--mutating`
+### 10.5 `--mutating`
 
 `bopla`, `race`, `fuzz --mutate`, `smuggle`, `up`, and `matrix` with POST/PUT/PATCH/DELETE refuse to run without `--mutating`, and print the requests they would send with `--dry-run`.
 
-### 10.9 `smuggle --pipeline`
+### 10.6 `smuggle --pipeline`
 
 Send the desync payload and the follow-up request on one connection, so a reflected canary confirms a queue poison instead of only flagging the vector.
 

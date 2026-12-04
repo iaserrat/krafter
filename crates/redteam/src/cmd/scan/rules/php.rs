@@ -78,7 +78,7 @@ const DESTINATION_RULES: &[Rule] = &[
         cwe: r#"CWE-22"#,
         severity: r#"high"#,
         taint: Taint::Required,
-        probe: r#"traverse"#,
+        probe: r#"fuzz"#,
         sink: r#"\b(?:include|include_once|require|require_once|file_get_contents|fopen|readfile|unlink)\s*\("#,
         safe: r#"basename\(|realpath\("#,
     },

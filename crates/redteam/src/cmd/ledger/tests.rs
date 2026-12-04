@@ -19,17 +19,18 @@ fn ledger(rows: Vec<Row>) -> Ledger {
 fn scanner_classes_name_the_probe_that_can_confirm_them() {
     let pairs = [
         ("sql_injection", "fuzz"),
-        ("path_traversal", "traverse"),
+        ("path_traversal", "fuzz"),
         ("open_redirect", "redirect"),
-        ("ssti", "ssti"),
+        ("ssti", "fuzz"),
         ("ssrf", "callback"),
         ("jwt_no_verify", "jwt"),
-        ("hostheader", "hostheader"),
     ];
     for (class, probe) in pairs {
         assert_eq!(super::row::required_probe(class), Some(probe), "{class}");
     }
     assert_eq!(super::row::required_probe("unknown_class"), None);
+    assert_eq!(super::row::required_probe("hostheader"), None);
+    assert!(super::row::manual("hostheader").is_some());
 }
 
 #[test]

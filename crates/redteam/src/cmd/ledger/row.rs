@@ -137,6 +137,9 @@ pub fn manual(class: &str) -> Option<&'static str> {
         "insecure_random" => {
             "# prove predictability: collect <SAMPLE> outputs from one seed, predict the next, record both"
         }
+        "host_header" | "hostheader" => {
+            "# prove reflection: curl -H 'Host: rtk-canary.invalid' <URL>; record the canary in the body or Location"
+        }
         _ => return None,
     })
 }
@@ -151,18 +154,18 @@ pub fn required_probe(class: &str) -> Option<&'static str> {
         | "prototype_pollution"
         | "bola_read" => "sweep",
         "sql_injection" | "command_injection" | "code_injection" | "deserialization" => "fuzz",
-        "ssti" => "ssti",
+        "ssti" => "fuzz",
         "debug_enabled" => "discover",
         "insecure_cookie" | "tls_no_verify" => "headers",
         // No HTTP probe proves these: the handshake, a crack, or use of the
         // secret does. `manual` names the step; they never gate the ledger.
-        "weak_tls" | "weak_crypto" | "hardcoded_secret" | "insecure_random" => return None,
+        "weak_tls" | "weak_crypto" | "hardcoded_secret" | "insecure_random" | "host_header"
+        | "hostheader" => return None,
         "redos" | "header_injection" | "ldap_injection" | "xpath_injection" => "fuzz",
-        "path_traversal" | "lfi" => "traverse",
+        "path_traversal" | "lfi" => "fuzz",
         "open_redirect" => "redirect",
         "jwt_no_verify" => "jwt",
         "cors_misconfig" => "cors",
-        "host_header" | "hostheader" => "hostheader",
         "xxe" | "ssrf" => "callback",
         "mass-assignment" | "mass_assignment" | "bopla" => "bopla",
         "jwt" | "broken-auth" => "jwt",

@@ -70,7 +70,7 @@ const DESTINATION_RULES: &[Rule] = &[
         cwe: r#"CWE-22"#,
         severity: r#"high"#,
         taint: Taint::Required,
-        probe: r#"traverse"#,
+        probe: r#"fuzz"#,
         sink: r#"\b(?:readFile|readFileSync|createReadStream|sendFile)\(|\bres\.download\("#,
         safe: r#"basename\(|path\.resolve\([^)]*__dirname"#,
     },
