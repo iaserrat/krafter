@@ -77,4 +77,8 @@ app.post('/job', (req, res) => {
   const step = req.body.step;
   workflow.execute(step);
   pool.execute(step);
+  workflow.execute(`run ${step}`);
+  job.execute('run ' + step);
+  db.execute(`select * from t where s = ${step}`);
+  pool.execute('select * from t where s = ' + step);
 });

@@ -68,6 +68,8 @@ const FIRES: &[(&str, u32, &str)] = &[
     ("src/routes.js", 73, "tls_no_verify"),
     ("src/routes.js", 74, "hardcoded_secret"),
     ("src/routes.js", 79, "sql_injection"),
+    ("src/routes.js", 82, "sql_injection"),
+    ("src/routes.js", 83, "sql_injection"),
     ("src/server.ts", 6, "sql_injection"),
     ("src/server.ts", 12, "path_traversal"),
     ("src/server.ts", 18, "command_injection"),
@@ -103,6 +105,8 @@ const SILENT: &[(&str, u32, &str)] = &[
     ("api/main.go", 29, "sql_injection"),
     // `workflow` is not a database client.
     ("src/routes.js", 78, "sql_injection"),
+    ("src/routes.js", 80, "sql_injection"),
+    ("src/routes.js", 81, "sql_injection"),
     // escapeshellarg quotes the argument.
     ("web/page.php", 16, "command_injection"),
 ];
