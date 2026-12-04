@@ -265,4 +265,6 @@ fn emit(scope: &repo::Scope, base: &str, findings: &[Finding], unmeasured: &[Str
 }
 
 #[cfg(test)]
+mod corpus_tests;
+#[cfg(test)]
 mod tests;
