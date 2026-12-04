@@ -292,3 +292,26 @@ fn test_fixtures_are_not_scanned() {
     ));
     assert!(!crate::cmd::scan::rules::is_test_path("src/routes.js"));
 }
+
+#[test]
+fn sql_built_in_a_variable_reaches_the_query() {
+    let go = "func q(c *gin.Context) {\n\tid := c.Query(\"id\")\n\tq := \"select * from t where id = \" + id\n\tdb.Query(q)\n}";
+    assert_eq!(classes("main.go", go), vec!["sql_injection"]);
+    // The input is a bound parameter; only the query argument is read.
+    let go_bound = "func q(c *gin.Context) {\n\tid := c.Query(\"id\")\n\tq := \"select * from t where id = $1\"\n\tdb.Query(q, id)\n}";
+    assert!(scan("main.go", go_bound).is_empty());
+
+    let js = "app.get('/r', (req, res) => {\n  const id = req.query.id;\n  const sql = `select * from t where id = ${id}`;\n  db.query(sql);\n});";
+    assert_eq!(classes("src/r.js", js), vec!["sql_injection"]);
+    let js_bound = "app.get('/r', (req, res) => {\n  const sql = 'select * from t where id = ?';\n  db.query(sql, [req.query.id]);\n});";
+    assert!(scan("src/r.js", js_bound).is_empty());
+}
+
+#[test]
+fn request_input_rendered_as_html_is_xss() {
+    let tsx = "export function V({ req }: P) {\n  const html = req.query.html;\n  return <div dangerouslySetInnerHTML={{ __html: html }} />;\n}";
+    assert_eq!(classes("web/V.tsx", tsx), vec!["xss"]);
+    // Only the rendered expression is read, not the rest of the statement.
+    let other = "export function V({ req }: P) {\n  const html = marked(readme);\n  return <div dangerouslySetInnerHTML={{ __html: html }} title={req.query.t} />;\n}";
+    assert!(scan("web/V.tsx", other).is_empty());
+}

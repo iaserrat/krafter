@@ -286,6 +286,16 @@ pub const TABLE: &[Class] = &[
         consent: false,
     },
     Class {
+        name: "xss",
+        aliases: &[],
+        probe: MANUAL,
+        ceiling: MANUAL,
+        command: "# prove script runs: load the page with <PARAM>=<img src=x onerror=alert(1)> in a browser; record the alert",
+        needs: &[ARTIFACT],
+        mutating: false,
+        consent: false,
+    },
+    Class {
         name: "host_header",
         aliases: &["hostheader"],
         probe: MANUAL,

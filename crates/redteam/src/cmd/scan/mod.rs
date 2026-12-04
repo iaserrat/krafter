@@ -152,7 +152,9 @@ fn scan_file(
         }
         let sink = Regex::new(rule.sink).expect("sink pattern");
         let safe = (!rule.safe.is_empty()).then(|| Regex::new(rule.safe).expect("safe pattern"));
-        for m in sink.find_iter(text) {
+        for caps in sink.captures_iter(text) {
+            let m = caps.get(0).expect("group 0 is the whole match");
+            let reads = caps.name(rules::READS).map(|a| a.as_str());
             let line = line_of(text, m.start());
             let statement = file.statement(m.start());
             if safe.as_ref().is_some_and(|safe| safe.is_match(statement)) {
@@ -163,16 +165,16 @@ fn scan_file(
                     via: Vec::new(),
                     direct: true,
                 }),
-                Taint::Optional => {
-                    Some(file.flow(m.start(), safe.as_ref()).unwrap_or(taint::Flow {
+                Taint::Optional => Some(file.flow(m.start(), reads, safe.as_ref()).unwrap_or(
+                    taint::Flow {
                         via: vec![
                             "no request input found in this function; confirm the entry point"
                                 .into(),
                         ],
                         direct: false,
-                    }))
-                }
-                Taint::Required => file.flow(m.start(), safe.as_ref()),
+                    },
+                )),
+                Taint::Required => file.flow(m.start(), reads, safe.as_ref()),
             };
             let Some(flow) = flow else {
                 continue;

@@ -152,11 +152,11 @@ impl<'a> File<'a> {
         self.text_of(self.statement_node(at))
     }
 
-    /// The flow into the sink at byte offset `at` of the parsed text, or None when no source
-    /// reaches it. An assignment whose right-hand side matches `safe` does not pass taint on.
-    pub fn flow(&self, at: usize, safe: Option<&Regex>) -> Option<Flow> {
+    /// The flow into the sink at byte offset `at`, or None when no source reaches `reads` (default:
+    /// the sink's statement). An assignment whose right-hand side matches `safe` passes no taint.
+    pub fn flow(&self, at: usize, reads: Option<&str>, safe: Option<&Regex>) -> Option<Flow> {
         let stmt = self.statement_node(at);
-        let statement = self.text_of(stmt);
+        let statement = reads.unwrap_or(self.text_of(stmt));
         if SANITIZER.is_match(statement) {
             return None;
         }

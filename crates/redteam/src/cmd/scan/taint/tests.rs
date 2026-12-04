@@ -4,7 +4,7 @@ use crate::cmd::scan::rules::lang_for;
 /// The flow into the first occurrence of `sink` in `src`, as JS.
 fn flow(src: &str, sink: &str) -> Option<super::Flow> {
     let file = File::parse("a.js", src, lang_for("a.js").expect("js"));
-    file.flow(src.find(sink).expect("sink in source"), None)
+    file.flow(src.find(sink).expect("sink in source"), None, None)
 }
 
 #[test]
@@ -109,7 +109,7 @@ fn php_between_html_follows_the_assignment() {
     let src = "<html>\n<?php\n$id = $_GET['id'];\nmysqli_query($conn, \"SELECT * FROM t WHERE id = $id\");\n?>\n<p>x</p>";
     let file = File::parse("a.php", src, lang_for("a.php").expect("php"));
     let flow = file
-        .flow(src.find("mysqli_query").expect("sink"), None)
+        .flow(src.find("mysqli_query").expect("sink"), None, None)
         .expect("tainted");
     assert!(!flow.direct, "{:?}", flow.via);
     assert!(

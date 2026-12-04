@@ -9,11 +9,15 @@ pub enum Taint {
     None,
 }
 
+/// The sink capture group naming the text the sink interprets.
+pub const READS: &str = "reads";
+
 pub struct Rule {
     pub class: &'static str,
     pub cwe: &'static str,
     pub severity: &'static str,
-    /// Matches the dangerous call.
+    /// Matches the dangerous call. A `(?P<reads>..)` group narrows the taint check to the
+    /// argument the sink interprets; without it the whole statement is checked.
     pub sink: &'static str,
     /// A match on the same statement clears the finding (parameterisation,
     /// argument-array form, an allowlist call). Empty: no clearing pattern.
@@ -69,6 +73,7 @@ pub fn describe(class: &str) -> &'static str {
         "sql_injection" => "user input reaches a query string instead of a bound parameter",
         "command_injection" => "user input reaches a shell command",
         "code_injection" => "user input is evaluated as code",
+        "xss" => "user input is rendered as HTML",
         "path_traversal" => "user input reaches a filesystem path",
         "ssrf" => "user input reaches an outbound request",
         "open_redirect" => "user input reaches a redirect target",

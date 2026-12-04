@@ -143,7 +143,7 @@ const INTERPRETER_RULES: &[Rule] = &[
         cwe: r#"CWE-89"#,
         severity: r#"critical"#,
         taint: Taint::Required,
-        sink: r#"(?:query|execute)\(\s*["'][^"']*["']\s*\+"#,
+        sink: r#"(?:query|execute)\(\s*["'][^"']*["']\s*\+|\.(?:query|execute)\(\s*(?P<reads>[A-Za-z_$][\w$.]*)\s*[,)]"#,
         safe: r#""#,
     },
     Rule {
@@ -161,6 +161,14 @@ const INTERPRETER_RULES: &[Rule] = &[
         taint: Taint::Required,
         sink: r#"\beval\(|new\s+Function\("#,
         safe: r#""#,
+    },
+    Rule {
+        class: r#"xss"#,
+        cwe: r#"CWE-79"#,
+        severity: r#"high"#,
+        taint: Taint::Required,
+        sink: r#"dangerouslySetInnerHTML=\{\{\s*__html:\s*(?P<reads>[^{}]+?)\s*\}\}"#,
+        safe: r#"\bsanitize\w*\("#,
     },
     Rule {
         class: r#"nosql_injection"#,
