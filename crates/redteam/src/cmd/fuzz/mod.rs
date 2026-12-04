@@ -212,7 +212,7 @@ impl FuzzState {
 
     pub fn save(path: &Path, session: &Session) -> std::io::Result<()> {
         let state = Self::from_session(session);
-        std::fs::write(path, serde_json::to_string(&state).unwrap_or_default())
+        std::fs::write(path, serde_json::to_string(&state)?)
     }
 
     pub fn into_parts(self) -> SavedStateParts {

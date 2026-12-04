@@ -113,6 +113,7 @@ fn round2(x: f64) -> f64 {
 
 // Two-sample timing decision. Compares the median delta against the combined
 // standard error of the two medians, so the threshold tightens as samples grow
+// (unlike a fixed k*stddev rule). Units are whatever the samples carry (us).
 
 // Asymptotic SE of the median is sqrt(pi/2) * stddev / sqrt(n) for large n.
 const MEDIAN_SE_FACTOR: f64 = 1.2533;

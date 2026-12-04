@@ -30,7 +30,8 @@ pub async fn run(a: Args, ctx: &Ctx, repo_ctx: &repo::Ctx) -> anyhow::Result<()>
     if let Some(who) = a.login.as_deref() {
         let identity = identity(&identities, who)?;
         let profile = login(identity, &a.login_path, ctx).await?;
-        let stored = crate::config::store(&a.as_profile, &profile)?;
+        let stored = crate::config::profiles_path()?;
+        crate::config::store(&stored, &a.as_profile, &profile)?;
         cmd::emit(&json!({
             "tool": "identities",
             "schema": "krafter.red-team.identities/v1",

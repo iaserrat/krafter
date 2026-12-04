@@ -80,11 +80,19 @@ fn user_agent() -> String {
 const DEFAULT_CONFIG_NAMES: [&str; 2] = ["redteam.toml", "rtk.toml"];
 
 impl Config {
+    /// The config file, plus profiles stored by `identities --login`; a profile the
+    /// config file defines wins over a stored one of the same name.
     pub fn load(path: Option<&Path>) -> anyhow::Result<Config> {
-        match candidate(path) {
-            Some(p) => read_config(&p),
-            None => Ok(Config::default()),
+        let mut config = match candidate(path) {
+            Some(p) => read_config(&p)?,
+            None => Config::default(),
+        };
+        if let Some(home) = home() {
+            for (name, headers) in read_profiles(&home.join("redteam").join(PROFILES))? {
+                config.profiles.entry(name).or_insert(headers);
+            }
         }
+        Ok(config)
     }
 
     pub fn into_ctx(self, cli_allow_remote: bool) -> Ctx {
@@ -110,6 +118,7 @@ fn candidate(path: Option<&Path>) -> Option<PathBuf> {
         DEFAULT_CONFIG_NAMES
             .iter()
             .map(PathBuf::from)
+            .chain(home().map(|h| h.join(DEFAULT_CONFIG_NAMES[0])))
             .find(|p| p.exists())
     })
 }
@@ -216,35 +225,66 @@ fn split_header(flag: &str, raw: &str) -> anyhow::Result<(String, String)> {
 }
 
 // Stored identities: `$KRAFTER_HOME/redteam/profiles.toml`, one table per
-// profile name, the same shape `redteam.toml` reads. A login writes here; the
+// profile name. A login writes here; the next run picks it up as `--profile <name>`.
 
-const FILE: &str = "profiles.toml";
+const PROFILES: &str = "profiles.toml";
+const PRIVATE_DIR: u32 = 0o700;
+const PRIVATE_FILE: u32 = 0o600;
 
-fn path() -> anyhow::Result<PathBuf> {
-    let home = std::env::var_os("KRAFTER_HOME")
+type Profiles = BTreeMap<String, BTreeMap<String, String>>;
+
+/// `$KRAFTER_HOME`, else `$HOME/.krafter`.
+fn home() -> Option<PathBuf> {
+    std::env::var_os("KRAFTER_HOME")
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".krafter")))
-        .ok_or_else(|| anyhow::anyhow!("no KRAFTER_HOME or HOME: cannot store a profile"))?;
-    Ok(home.join("redteam").join(FILE))
 }
 
-/// Write (or replace) one profile, keeping the others.
-pub fn store(name: &str, headers: &BTreeMap<String, String>) -> anyhow::Result<PathBuf> {
-    let path = path()?;
-    let mut table: toml::Table = std::fs::read_to_string(&path)
-        .ok()
-        .and_then(|text| text.parse().ok())
-        .unwrap_or_default();
-    let mut profile = toml::Table::new();
-    for (header, value) in headers {
-        profile.insert(header.clone(), toml::Value::String(value.clone()));
+/// Where `identities --login` stores profiles.
+pub fn profiles_path() -> anyhow::Result<PathBuf> {
+    home()
+        .map(|h| h.join("redteam").join(PROFILES))
+        .ok_or_else(|| anyhow::anyhow!("no KRAFTER_HOME or HOME: cannot store a profile"))
+}
+
+/// The stored profiles; none when the file does not exist. A file that does not
+/// parse is an error, so a later store cannot silently drop the profiles in it.
+fn read_profiles(path: &Path) -> anyhow::Result<Profiles> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => toml::from_str(&text).map_err(|e| {
+            anyhow::anyhow!(
+                "{} is not valid TOML: fix or remove it. {e}",
+                path.display()
+            )
+        }),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Profiles::new()),
+        Err(e) => Err(anyhow::anyhow!("read {}: {e}", path.display())),
     }
-    table.insert(name.to_string(), toml::Value::Table(profile));
+}
+
+/// Write (or replace) one profile, keeping the others. The headers are credentials:
+/// the directory is created 0700 and the file is kept 0600.
+pub fn store(path: &Path, name: &str, headers: &BTreeMap<String, String>) -> anyhow::Result<()> {
+    use std::io::Write;
+    use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
+    let mut profiles = read_profiles(path)?;
+    profiles.insert(name.to_string(), headers.clone());
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
+        std::fs::DirBuilder::new()
+            .recursive(true)
+            .mode(PRIVATE_DIR)
+            .create(parent)?;
     }
-    std::fs::write(&path, toml::to_string(&table)?)?;
-    Ok(path)
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(PRIVATE_FILE)
+        .open(path)?;
+    // `mode` only applies on create; an older file may still be world-readable.
+    file.set_permissions(std::fs::Permissions::from_mode(PRIVATE_FILE))?;
+    file.write_all(toml::to_string(&profiles)?.as_bytes())?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -299,5 +339,61 @@ mod ctx_tests {
             .authorize_mutation("race", &["POST /redeem x20".into()])
             .unwrap();
         assert!(stop);
+    }
+}
+
+#[cfg(test)]
+mod profile_tests {
+    use std::collections::BTreeMap;
+    use std::os::unix::fs::PermissionsExt;
+
+    fn dir(name: &str) -> std::path::PathBuf {
+        let d =
+            std::env::temp_dir().join(format!("krafter-profiles-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        d
+    }
+
+    #[test]
+    fn stored_profile_is_private_and_keeps_the_others() {
+        let path = dir("private").join("redteam").join("profiles.toml");
+        let a = BTreeMap::from([("X-User".to_string(), "A".to_string())]);
+        let b = BTreeMap::from([("Cookie".to_string(), "s=1".to_string())]);
+        super::store(&path, "a", &a).unwrap();
+        super::store(&path, "b", &b).unwrap();
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+        let dir_mode = std::fs::metadata(path.parent().unwrap())
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777;
+        assert_eq!(dir_mode, 0o700);
+        let stored = super::read_profiles(&path).unwrap();
+        assert_eq!(stored["a"], a);
+        assert_eq!(stored["b"], b);
+    }
+
+    #[test]
+    fn existing_world_readable_file_is_tightened() {
+        let path = dir("tighten").join("profiles.toml");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, "").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        super::store(&path, "a", &BTreeMap::new()).unwrap();
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+    }
+
+    #[test]
+    fn unparsable_file_is_refused_not_overwritten() {
+        let path = dir("broken").join("profiles.toml");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, "[a\nX-User = ").unwrap();
+        let err = super::store(&path, "b", &BTreeMap::new())
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("profiles.toml"), "{err}");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "[a\nX-User = ");
     }
 }
