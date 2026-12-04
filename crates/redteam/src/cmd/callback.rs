@@ -14,6 +14,7 @@ const DEFAULT_PORT: u16 = 9099;
 const DEFAULT_RESPONSE_BODY: &str = "rtk-callback ok";
 const DEFAULT_RESPONSE_STATUS: u16 = 200;
 const DEFAULT_MAX_BODY_BYTES: u64 = 8192;
+const DEFAULT_CANARY: &str = "rtk-canary";
 
 #[derive(clap::Args)]
 pub struct Args {
@@ -29,6 +30,10 @@ pub struct Args {
     pub respond_status: u16,
     #[arg(long, default_value_t = DEFAULT_MAX_BODY_BYTES)]
     pub max_body: u64,
+    /// Only a request carrying this token is recorded as proof (--finding). Point
+    /// the target at e.g. http://host:port/rtk-canary so an unrelated hit is not proof.
+    #[arg(long, default_value = DEFAULT_CANARY)]
+    pub canary: String,
 }
 
 fn capture(request: &mut Request, max_body: u64) -> serde_json::Value {
@@ -112,6 +117,13 @@ impl HitLog {
 
 const WILDCARD_HOST: &str = "0.0.0.0";
 
+/// A hit is proof only if the canary we planted is in its path or query: that ties
+/// the callback to the injection, not to ambient traffic.
+fn proves(event: &serde_json::Value, canary: &str) -> bool {
+    let field = |k| event[k].as_str().unwrap_or_default().to_string();
+    field("path").contains(canary) || field("query").contains(canary)
+}
+
 fn serve(args: Args) -> anyhow::Result<()> {
     let addr = format!("{}:{}", args.host, args.port);
     let server = Server::http(&addr).map_err(|e| anyhow::anyhow!("bind {addr}: {e}"))?;
@@ -119,9 +131,12 @@ fn serve(args: Args) -> anyhow::Result<()> {
     let mut log = HitLog::open(args.log_file.as_ref())?;
     for mut request in server.incoming_requests() {
         let mut event = capture(&mut request, args.max_body);
-        // The target calling home is the proof for SSRF/XXE; with --finding it is recorded.
-        event["status"] = serde_json::Value::from(PROVEN);
-        crate::cmd::record(&event);
+        // The target calling home is the proof for SSRF/XXE, but only when the
+        // request carries our canary: the agent's own curl or a health check is not.
+        if proves(&event, &args.canary) {
+            event["status"] = serde_json::Value::from(PROVEN);
+            crate::cmd::record(&event);
+        }
         let line = event.to_string();
         println!("{line}");
         let _ = std::io::stdout().flush();
@@ -135,11 +150,38 @@ fn serve(args: Args) -> anyhow::Result<()> {
 
 fn announce(args: &Args, addr: &str) {
     eprintln!("krafter: callback server listening on http://{addr}/");
-    eprintln!("krafter: point the target at e.g. http://{addr}/ssrf-canary-001 and watch stdout");
+    eprintln!("krafter: point the target at e.g. http://{addr}/rtk-canary and watch stdout");
     if args.host == WILDCARD_HOST {
         eprintln!("krafter: warning: bound to 0.0.0.0 — reachable from other hosts on the network");
     }
     if let Some(file) = &args.log_file {
         eprintln!("krafter: logging hits to {}", file.display());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    #[test]
+    fn only_a_hit_carrying_the_canary_is_proof() {
+        let canary = "rtk-canary";
+        assert!(super::proves(
+            &json!({"path": "/rtk-canary", "query": null}),
+            canary
+        ));
+        assert!(super::proves(
+            &json!({"path": "/x", "query": "u=http://h/rtk-canary"}),
+            canary
+        ));
+        // An unrelated request (health check, the agent's own probe) is not proof.
+        assert!(!super::proves(
+            &json!({"path": "/health", "query": null}),
+            canary
+        ));
+        assert!(!super::proves(
+            &json!({"path": "/", "query": "a=b"}),
+            canary
+        ));
     }
 }

@@ -19,8 +19,6 @@ pub struct Rule {
     /// argument-array form, an allowlist call). Empty: no clearing pattern.
     pub safe: &'static str,
     pub taint: Taint,
-    /// The probe from references/probes.md that turns this into proof.
-    pub probe: &'static str,
 }
 
 /// How input is bound to a name in this language: the step before any assignment.

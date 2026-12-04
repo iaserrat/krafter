@@ -190,6 +190,13 @@ fn scan_file(
 // The scanner's document: one finding per reachable sink, with the CWE, the
 // evidence, and the probe that can turn it into proof.
 
+/// The probe that proves a class, from the one attack table; "manual" when none.
+fn probe_for(class: &str) -> &'static str {
+    crate::cmd::attack::lookup(class)
+        .map(|c| c.probe)
+        .unwrap_or(crate::cmd::attack::MANUAL)
+}
+
 const EVIDENCE_CHARS: usize = 160;
 
 pub(crate) struct Finding {
@@ -242,7 +249,7 @@ fn emit(scope: &repo::Scope, base: &str, findings: &[Finding], unmeasured: &[Str
                 "severity": f.rule.severity, "confidence": f.confidence,
                 "path": f.path, "line": f.line, "evidence": f.evidence,
                 "why": rules::describe(f.rule.class),
-                "probe": f.rule.probe, "via": f.via, "accepted": f.accepted,
+                "probe": probe_for(f.rule.class), "via": f.via, "accepted": f.accepted,
             })
         })
         .collect();

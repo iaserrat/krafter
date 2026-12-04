@@ -164,6 +164,10 @@ name = "red_team_smuggle"
 path = "tests/red_team/smuggle.rs"
 
 [[test]]
+name = "red_team_proof_flow"
+path = "tests/red_team/proof_flow.rs"
+
+[[test]]
 name = "red_team_status"
 path = "tests/red_team/status.rs"
 

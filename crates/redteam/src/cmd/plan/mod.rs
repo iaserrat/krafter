@@ -150,7 +150,7 @@ fn build(
                 .replace("<ROUTE>", &route);
             // A manual step is an instruction, not a probe invocation: prefixing
             // it with `krafter red-team` would turn it into a shell comment.
-            let full = if template.probe == "manual" {
+            let full = if template.probe == crate::cmd::attack::MANUAL {
                 command
             } else {
                 let mut full = String::from("krafter red-team ");

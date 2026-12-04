@@ -20,11 +20,7 @@ pub(super) fn finding(id: &str, rule: &'static Rule, path: &str, line: u32) -> F
     }
 }
 
-pub(super) fn rule(
-    class: &'static str,
-    severity: &'static str,
-    probe: &'static str,
-) -> &'static Rule {
+pub(super) fn rule(class: &'static str, severity: &'static str) -> &'static Rule {
     Box::leak(Box::new(Rule {
         class,
         cwe: "CWE-89",
@@ -32,7 +28,6 @@ pub(super) fn rule(
         sink: "",
         safe: "",
         taint: crate::cmd::scan::rules::Taint::Required,
-        probe,
     }))
 }
 
@@ -46,7 +41,7 @@ pub(super) fn commands(steps: &[Step]) -> Vec<String> {
 
 #[test]
 fn a_route_from_triage_fills_the_route_but_not_the_parameter() {
-    let r = rule("sql_injection", "critical", "fuzz");
+    let r = rule("sql_injection", "critical");
     let mut routes = crate::cmd::plan::Routes::new();
     routes.insert(
         "src/routes.js".to_string(),
@@ -73,7 +68,7 @@ fn a_route_from_triage_fills_the_route_but_not_the_parameter() {
 
 #[test]
 fn without_a_target_every_step_says_what_it_is_missing() {
-    let r = rule("sql_injection", "critical", "fuzz");
+    let r = rule("sql_injection", "critical");
     let steps = build(
         &[finding("r-1", r, "src/a.js", 1)],
         &no_routes(),
@@ -85,7 +80,7 @@ fn without_a_target_every_step_says_what_it_is_missing() {
     assert!(steps[0].command.contains("$BASE_URL"));
 
     // A cross-user probe cannot run without a second identity.
-    let idor = rule("idor", "critical", "sweep");
+    let idor = rule("idor", "critical");
     let steps = build(
         &[finding("r-2", idor, "src/a.js", 1)],
         &no_routes(),
@@ -140,7 +135,7 @@ fn every_scanner_class_has_a_template_or_is_unknown() {
 
 #[test]
 fn a_step_carries_the_probe_and_the_finding_id() {
-    let r = rule("sql_injection", "critical", "fuzz");
+    let r = rule("sql_injection", "critical");
     let steps = build(
         &[finding("r-abc123def0", r, "src/routes.js", 7)],
         &no_routes(),
@@ -166,7 +161,7 @@ fn a_step_carries_the_probe_and_the_finding_id() {
 
 #[test]
 fn a_mutating_probe_is_flagged_and_never_hidden() {
-    let r = rule("mass_assignment", "high", "bopla");
+    let r = rule("mass_assignment", "high");
     let steps = build(
         &[finding("r-1", r, "src/a.js", 3)],
         &no_routes(),
@@ -181,8 +176,8 @@ fn a_mutating_probe_is_flagged_and_never_hidden() {
 
 #[test]
 fn ordering_puts_critical_unproven_first() {
-    let critical = rule("sql_injection", "critical", "fuzz");
-    let high = rule("ssrf", "high", "callback");
+    let critical = rule("sql_injection", "critical");
+    let high = rule("ssrf", "high");
     let mut statuses = BTreeMap::new();
     statuses.insert("r-hi".to_string(), "PROVEN".to_string());
     let steps = build(

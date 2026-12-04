@@ -11,14 +11,6 @@ pub const INCONCLUSIVE: &str = "INCONCLUSIVE";
 pub const STATIC: &str = "static";
 pub const UNKNOWN: &str = "unknown";
 
-const STATUSES: &[&str] = &[
-    PROVEN,
-    LIKELY,
-    COULD_NOT_REPRODUCE,
-    INCONCLUSIVE,
-    NEEDS_DYNAMIC,
-    BLOCKED,
-];
 const SEVERITIES: &[&str] = &["critical", "high", "medium", "low", "info"];
 const GATING_SEVERITIES: &[&str] = &["critical", "high"];
 const BLOCK_REASONS: &[&str] = &[
@@ -126,88 +118,31 @@ pub fn excerpt(doc: &serde_json::Value) -> String {
     text.chars().take(EXCERPT_CHARS).collect()
 }
 
-// Which probe each class must be proven with, and which classes no probe can
-// prove at all.
+pub use crate::cmd::attack::required_probe;
 
-/// Classes no probe can prove, with the step that can. A manual step is an
-/// instruction in the plan, never a ledger gate.
-pub fn manual(class: &str) -> Option<&'static str> {
-    Some(match class.to_ascii_lowercase().as_str() {
-        "weak_tls" => {
-            "# prove the TLS version with the handshake: openssl s_client -connect <HOST>:<PORT> -tls1"
-        }
-        "weak_crypto" => {
-            "# prove a broken hash by cracking the artifact, not by a probe: hashcat -m 0 <HASH> <WORDLIST>"
-        }
-        "hardcoded_secret" => {
-            "# prove a leaked secret by using it against the service that issued it; record the response"
-        }
-        "insecure_random" => {
-            "# prove predictability: collect <SAMPLE> outputs from one seed, predict the next, record both"
-        }
-        "host_header" | "hostheader" => {
-            "# prove reflection: curl -H 'Host: rtk-canary.invalid' <URL>; record the canary in the body or Location"
-        }
-        _ => return None,
-    })
-}
-
-/// The probe each class must be proven with, from references/probes.md.
-pub fn required_probe(class: &str) -> Option<&'static str> {
-    Some(match class.to_ascii_lowercase().as_str() {
-        "idor"
-        | "bola"
-        | "data-exposure"
-        | "nosql_injection"
-        | "prototype_pollution"
-        | "bola_read" => "sweep",
-        "sql_injection" | "command_injection" | "code_injection" | "deserialization" => "fuzz",
-        "ssti" => "fuzz",
-        "debug_enabled" => "discover",
-        "insecure_cookie" | "tls_no_verify" => "headers",
-        // No HTTP probe proves these: the handshake, a crack, or use of the
-        // secret does. `manual` names the step; they never gate the ledger.
-        "weak_tls" | "weak_crypto" | "hardcoded_secret" | "insecure_random" | "host_header"
-        | "hostheader" => return None,
-        "redos" | "header_injection" | "ldap_injection" | "xpath_injection" => "fuzz",
-        "path_traversal" | "lfi" => "fuzz",
-        "open_redirect" => "redirect",
-        "jwt_no_verify" => "jwt",
-        "cors_misconfig" => "cors",
-        "xxe" | "ssrf" => "callback",
-        "mass-assignment" | "mass_assignment" | "bopla" => "bopla",
-        "jwt" | "broken-auth" => "jwt",
-        "cors" => "cors",
-        "graphql" | "gql" => "gql",
-        "race" | "business-flow" => "race",
-        "timing" | "enumeration" => "timing",
-        "smuggling" | "smuggle" => "smuggle",
-        "headers" | "misconfiguration" => "headers",
-        "discovery" => "discover",
-        "injection" => "fuzz",
-        "webhooks" => "sign",
-        "function-level-authz" => "matrix",
-        _ => return None,
-    })
-}
-
-// What `ledger add` and `ledger block` accept: known severities and statuses,
-// and the only honest reasons to stop chasing a finding.
-
-pub fn validate(class: &str, severity: &str, status: &str) -> anyhow::Result<()> {
+/// `ledger add` records the white-box phase. It may leave a finding NEEDS-DYNAMIC,
+/// the default, but it may not assert a probe status: PROVEN and the rest come
+/// only from a probe's own result, never from a hand-written row.
+pub fn validate_add(class: &str, severity: &str, status: Option<&str>) -> anyhow::Result<()> {
     if !SEVERITIES.contains(&severity) {
         anyhow::bail!(
             "unknown severity '{severity}' (use {})",
             SEVERITIES.join("|")
         );
     }
-    if !STATUSES.contains(&status) {
-        anyhow::bail!("unknown status '{status}' (use {})", STATUSES.join("|"));
-    }
     if class.trim().is_empty() {
         anyhow::bail!("--class must name the attack class");
     }
-    Ok(())
+    match status {
+        None | Some(NEEDS_DYNAMIC) => Ok(()),
+        Some(PROVEN) | Some(LIKELY) | Some(COULD_NOT_REPRODUCE) | Some(INCONCLUSIVE) => {
+            anyhow::bail!(
+                "a finding cannot be added as {}: a probe records that, not `ledger add`",
+                status.unwrap()
+            )
+        }
+        Some(other) => anyhow::bail!("unknown status '{other}' (add leaves it {NEEDS_DYNAMIC})"),
+    }
 }
 
 pub fn allowed_reason(reason: &str) -> anyhow::Result<()> {

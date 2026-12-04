@@ -8,7 +8,7 @@ pub(super) fn scan(path: &str, text: &str) -> Vec<serde_json::Value> {
         .map(|f| {
             serde_json::json!({
                 "class": f.rule.class, "line": f.line, "severity": f.rule.severity,
-                "cwe": f.rule.cwe, "probe": f.rule.probe, "confidence": f.confidence,
+                "cwe": f.rule.cwe, "confidence": f.confidence,
             })
         })
         .collect()
@@ -149,7 +149,12 @@ fn every_rule_names_a_probe_and_a_cwe() {
     for lang in crate::cmd::scan::rules::LANGS {
         for rule in lang.rules() {
             assert!(rule.cwe.starts_with("CWE-"), "{} has no CWE", rule.class);
-            assert!(!rule.probe.is_empty(), "{} has no probe", rule.class);
+            // Every class the scanner emits must be in the one attack table.
+            assert!(
+                crate::cmd::attack::lookup(rule.class).is_some(),
+                "{} is not in the attack table",
+                rule.class
+            );
             assert!(
                 ["critical", "high", "medium", "low"].contains(&rule.severity),
                 "{} has a bad severity",

@@ -56,11 +56,7 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     let mut ledger = load(&path)?;
     match args.cmd {
         Cmd::Add(a) => {
-            row::validate(
-                &a.class,
-                &a.severity,
-                a.status.as_deref().unwrap_or(row::NEEDS_DYNAMIC),
-            )?;
+            row::validate_add(&a.class, &a.severity, a.status.as_deref())?;
             let row = ledger.upsert(&a.id);
             row::classify(row, a.class, a.severity, a.status);
             save(&path, &ledger)?;
@@ -116,12 +112,21 @@ impl Verdict {
     }
 }
 
+// A critical/high finding blocks the report unless it is PROVEN by the probe its
+// class requires, or explicitly BLOCKED with a reason. Every other status —
+// NEEDS-DYNAMIC, LIKELY, COULD-NOT-REPRODUCE, INCONCLUSIVE — still blocks: a
+// probe that did not prove the finding (or could not run) does not clear it.
 fn blocking_reason(row: &Row) -> Option<serde_json::Value> {
-    if row.gates() && row.status == row::NEEDS_DYNAMIC {
-        return Some(blocking(row, "critical/high finding still NEEDS-DYNAMIC"));
+    if !row.gates() || row.status == row::BLOCKED {
+        return None;
     }
-    if row.status == row::PROVEN
-        && let Some(class) = row.class.as_deref()
+    if row.status != row::PROVEN {
+        return Some(blocking(
+            row,
+            &format!("critical/high finding is {}, not PROVEN", row.status),
+        ));
+    }
+    if let Some(class) = row.class.as_deref()
         && let Some(required) = row::required_probe(class)
         && required != row.mechanism
     {
