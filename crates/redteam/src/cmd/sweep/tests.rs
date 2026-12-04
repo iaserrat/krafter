@@ -1,4 +1,4 @@
-use super::classify::classify;
+use super::classify;
 use crate::http::Outcome;
 
 fn oc(status: u16, sha: &str) -> Outcome {

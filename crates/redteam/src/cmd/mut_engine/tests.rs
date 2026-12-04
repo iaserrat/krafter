@@ -37,7 +37,7 @@ fn havoc_never_panics_and_clamps() {
         let mut rng = Rng::seed(seed);
         for input in [&b""[..], &b"a"[..], &b"abcd"[..], &[0u8; 200][..]] {
             for _ in 0..500 {
-                assert!(havoc(input, &dict, &mut rng).len() <= super::constants::MAX_FILE);
+                assert!(havoc(input, &dict, &mut rng).len() <= super::MAX_FILE);
             }
         }
     }

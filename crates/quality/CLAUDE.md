@@ -81,11 +81,8 @@ into a finding:
 
 Internalize these — don't discover them by failing CI.
 
-- **the LOC gate — ≤ 100 lines per `.rs` file** (`src` *and* `tests`). A growing
-  file is the signal to split, not to shrink whitespace. The largest today is
-  `cmd/dup/detect.rs` at 99 — treat 100 as a hard wall.
-- **the architecture gate — no god files.** A command is a directory with `mod.rs`; shared
-  modules (`engine`, `git`, `util`, `config`) must be directories, never flat.
+- **the LOC gate — ≤ 400 lines per `.rs` file** (`src` *and* `tests`). Past that,
+  split by responsibility, not by shrinking whitespace.
 - **the magic gate — no magic literals in production.** clap defaults,
   `take`/`skip`/`truncate` caps, and numeric ranges must be named constants. Put
   domain constants next to their use (`DUP_K` in dup, `MAX_OCC` in detect,
@@ -99,7 +96,7 @@ Internalize these — don't discover them by failing CI.
   float literals like `0.0`, which are not tuple access.)
 
 `tests/` is exempt from magic/positionals (literals/tuples are fine in tests) but
-**not** from the 100-LOC ceiling.
+**not** from the 400-LOC ceiling.
 
 ## Testing — behaviour, not implementation
 

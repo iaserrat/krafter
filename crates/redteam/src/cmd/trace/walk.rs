@@ -1,11 +1,11 @@
 //! The walk itself: one function body at a time, following calls by name and
 //! recording the hops, sinks and controls it finds.
 
-use super::classify::{called_names, control, request_names};
 use super::parse::{block, read};
 use super::{BODY_LINES, MAX_DEPTH, MAX_HOPS};
+use super::{called_names, control, request_names};
 
-use super::record::{Control, Hop, Tracer};
+use super::{Control, Hop, Tracer};
 
 impl Tracer<'_> {
     /// Walk from the entry. `param` overrides which input names count.

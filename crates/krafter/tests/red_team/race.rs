@@ -43,3 +43,19 @@ fn race_flags_double_spend() {
         "double-spend must be flagged: {verdict}"
     );
 }
+
+// Dry run: a mutating probe prints the requests it would send and sends none.
+#[test]
+fn race_dry_run_lists_requests_without_sending() {
+    let port = race_fixtures::start_fixture();
+    let cfg = common::write_config(port);
+    let v = common::run_red_team_mutating(
+        &cfg,
+        &["--dry-run", "race", "--url", "/nolock", "--count", COUNT],
+    );
+    assert_eq!(v["dry_run"], true, "{v}");
+    assert_eq!(v["schema"], "krafter.red-team.race/v1", "{v}");
+    let requests = v["requests"].as_array().expect("requests listed");
+    assert!(requests[0].as_str().unwrap().contains("/nolock x20"), "{v}");
+    assert!(v.get("successes").is_none(), "nothing may be sent: {v}");
+}

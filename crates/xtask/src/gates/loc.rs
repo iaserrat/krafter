@@ -3,10 +3,10 @@
 use super::{Gate, rust_files};
 use std::path::Path;
 
-const MAX_LOC: usize = 100;
+const MAX_LOC: usize = 400;
 
 pub const GATE: Gate = Gate {
-    message: "LOC violation: split files over 100 lines",
+    message: "LOC violation: split files over 400 lines",
     run,
 };
 

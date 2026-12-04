@@ -1,4 +1,4 @@
-use super::{Fnv, bits::*, classify, error, fingerprint, scan};
+use super::{fingerprint, *};
 use crate::http::Outcome;
 
 const SERVER_ERROR_MIN: u16 = 500;
@@ -50,31 +50,31 @@ fn transport_mask(o: &Outcome) -> Option<u8> {
 // Raw reflection requires baseline subtraction: present in the response AND
 // absent from the baseline body, else a constant body is a false positive.
 fn reflected(o: &Outcome, base: &Outcome, payload: &[u8]) -> bool {
-    scan::proves_unescaped(payload)
-        && scan::contains(&o.body_raw, payload)
-        && !scan::contains(&base.body_raw, payload)
+    proves_unescaped(payload)
+        && super::contains(&o.body_raw, payload)
+        && !super::contains(&base.body_raw, payload)
 }
 
 fn encoded_reflect(o: &Outcome, base: &Outcome, payload: &[u8], mask: u8) -> u8 {
     if mask & B_REFLECT != 0 || payload.is_empty() {
         return 0;
     }
-    let ob = scan::lower_capped(&o.body_raw);
-    let bb = scan::lower_capped(&base.body_raw);
+    let ob = super::lower_capped(&o.body_raw);
+    let bb = super::lower_capped(&base.body_raw);
     ENTITY_FORMS.iter().any(|&(sp, forms)| {
         payload.contains(&sp)
             && forms
                 .iter()
-                .any(|f| scan::contains(&ob, f) && !scan::contains(&bb, f))
+                .any(|f| super::contains(&ob, f) && !super::contains(&bb, f))
     }) as u8
 }
 
 fn errsig(o: &Outcome, base: &Outcome, payload: &[u8]) -> u8 {
-    error::err_family_excl(&o.body_raw, payload)
-        .is_some_and(|fam| error::err_family(&base.body_raw) != Some(fam)) as u8
+    err_family_excl(&o.body_raw, payload)
+        .is_some_and(|fam| super::err_family(&base.body_raw) != Some(fam)) as u8
 }
 
 fn diff(o: &Outcome, base: &Outcome) -> u8 {
     (crate::http::status_class(o.status) != crate::http::status_class(base.status)
-        || classify::len_bucket(o.body_len) != classify::len_bucket(base.body_len)) as u8
+        || len_bucket(o.body_len) != super::len_bucket(base.body_len)) as u8
 }

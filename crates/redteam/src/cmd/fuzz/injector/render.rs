@@ -1,5 +1,5 @@
-use super::model::Injector;
-use super::request_parts::{raw_header, text_body, text_headers};
+use super::Injector;
+use super::{raw_header, text_body, text_headers};
 use crate::http::{self, RequestBody, RequestSpec};
 
 impl Injector {

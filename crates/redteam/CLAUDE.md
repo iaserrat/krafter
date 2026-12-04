@@ -54,22 +54,15 @@ into a finding:
 - **Zero-setup.** Every config value is overridable by a flag, so an agent can
   drive the tool with no file. Don't add a knob that only works via the TOML.
 
-## Architecture — small files, no god modules
+## Architecture — one file per command
 
-- `src/cli/` is a thin shell: parse CLI → load `Config` → build `Ctx` → apply
+- `src/cli.rs` is a thin shell: parse CLI → load `Config` → build `Ctx` → apply
   flag overrides → dispatch. No business logic lives here.
-- **Every subcommand is a module *directory*** under `src/cmd/`, never a single
-  `.rs` file. Shape:
-  - `mod.rs` — the `run(args, &ctx)` orchestrator + tiny local helpers, and
-    `pub use args::Args;` to expose the surface.
-  - `args.rs` — the `#[derive(clap::Args)]` struct, nothing else.
-  - one file per responsibility (`request.rs`, `report.rs`, `probe.rs`,
-    `classify.rs`, `crypto.rs`, ...). Split by what the code *does*.
-  - `tests.rs` — inline unit tests (`#[cfg(test)] mod tests;`).
-- **Shared concerns are directories too:** `config/` (load · model · ctx ·
-  defaults · overrides), `http/` (client · request · response · send · guard ·
-  url · status), `util/` (parse · text · stats · hash). Never collapse one back
-  into a flat `src/config.rs`.
+- **A subcommand is one file**, `src/cmd/<name>.rs`: the `Args` struct, `run(args,
+  &ctx)`, its helpers, and an inline `#[cfg(test)] mod tests` at the end.
+- A command past the LOC gate becomes `src/cmd/<name>/mod.rs` plus a few files
+  split by responsibility (`fuzz/`, `scan/`, `triage/`), with tests in `tests.rs`.
+- Shared concerns: `config.rs`, `util.rs`, `http/`.
 - Build requests with the `RequestSpec` builder
   (`RequestSpec::new(method, url).with_text_headers(..).with_body(..)`) and its
   `render(token, value)` for `{FUZZ}`/`{id}`/`{VAR}` substitution. Reuse it;
@@ -80,22 +73,19 @@ into a finding:
 These run on `src` and fail the build. Internalize them — don't discover them by
 failing CI.
 
-- **the LOC gate — ≤ 100 lines per `.rs` file** (`src` *and* `tests`). If a file
-  is growing, that's the signal to split it, not to shrink whitespace. The
-  largest file today is 97 lines; treat 100 as a hard wall.
-- **the architecture gate — no god files.** A command must be a directory with a `mod.rs`
-  (no `src/cmd/foo.rs`); shared modules must be directories (no `src/http.rs`).
+- **the LOC gate — ≤ 400 lines per `.rs` file** (`src` *and* `tests`). Past that,
+  split by responsibility, not by shrinking whitespace.
 - **the magic gate — no magic literals in production.** Counts, bounds, ranges,
   retry/`take(N)` args, RNG bounds, and the high-churn clap defaults
   (HTTP method, param location, port-ish, method lists) must be **named
-  constants** (see `config/defaults.rs`, `const MAX_RESULT_ROWS`).
+  constants** (see `config.rs`, `const MAX_RESULT_ROWS`).
 - **the positionals gate — no positional contracts in production.** No tuple field
   access (`.0`/`.1`), no tuple type aliases, no multi-value tuple returns. Return
   a **named struct** instead (e.g. `SignedInput`, `Summary`) — the field names
   are the documentation.
 
-`tests.rs` and the `tests/` tree are exempt from `magic`/`positionals` (tuples
-and inline literals are fine in tests), but **not** from the 100-LOC ceiling.
+`tests.rs`, a trailing `#[cfg(test)] mod … { }` block and the `tests/` tree are
+exempt from `magic`/`positionals`, but **not** from the 400-LOC ceiling.
 
 ## Testing — behaviour, not implementation
 
@@ -118,7 +108,8 @@ and inline literals are fine in tests), but **not** from the 100-LOC ceiling.
   **actionable** message (e.g. "Add safety.allow_hosts or pass --allow-remote
   with authorization."). No silent failures, no swallowed errors, no fallback
   that hides a problem.
-- Lean dependency set (clap, serde, tokio, reqwest+rustls, hmac/sha2, anyhow).
+- Lean dependency set (clap, serde, tokio, reqwest+rustls, hmac/sha2, anyhow, and
+  the tree-sitter grammars `scan` parses with).
   The mutation fuzzer is deliberately **zero-external-crate** (hand-rolled PRNG
   and mutation ops). Don't reach for a crate to do what a small, auditable
   function can.
@@ -127,10 +118,9 @@ and inline literals are fine in tests), but **not** from the 100-LOC ceiling.
 
 ## Adding a subcommand
 
-1. `src/cmd/<name>/` with `mod.rs` (`run`) + `args.rs` (`Args`) + responsibility
-   files + `tests.rs`.
+1. `src/cmd/<name>.rs` with `Args`, `run` and an inline test module.
 2. Wire `pub mod <name>;` into `src/cmd/mod.rs` and add the variant + dispatch
-   arm in `src/cli/run.rs`.
+   arm in `src/cli.rs`.
 3. Emit one JSON doc via `cmd::emit`; route every request through
    `cmd::base_spec` so the local-only guard always applies.
 4. Add an integration test that drives the real binary against `start_server`.

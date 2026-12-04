@@ -1,5 +1,5 @@
-use super::classify::{called_names, control};
 use super::parse::{Entry, block};
+use super::{called_names, control};
 
 #[test]
 fn an_entry_is_path_and_line() {

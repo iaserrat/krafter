@@ -1,4 +1,4 @@
-use super::args::Args;
+use super::Args;
 
 pub fn load_payloads(args: &Args) -> anyhow::Result<Vec<String>> {
     if let Some(path) = &args.wordlist {

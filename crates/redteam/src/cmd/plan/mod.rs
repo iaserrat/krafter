@@ -3,26 +3,11 @@
 //! agent executes a plan instead of inventing 14 command lines. What the plan
 //! cannot know (the parameter name, the token) is listed as `missing`.
 
-mod args;
-mod brief;
-mod build;
-mod routes;
-mod step;
-mod steps;
-
-pub use step::Step;
-
-#[cfg(test)]
-mod tests;
-
-pub use args::Args;
-
-use crate::cmd::ledger;
-use crate::cmd::{scan, triage};
-use build::build;
-use routes::route_hints;
+use crate::cmd::{ledger, scan, triage};
 use serde_json::json;
 use std::collections::BTreeMap;
+
+mod steps;
 
 pub fn run(args: Args, ctx: &repo::Ctx, net: &crate::config::Ctx) -> anyhow::Result<()> {
     let scope = &ctx.scope;
@@ -44,7 +29,7 @@ pub fn run(args: Args, ctx: &repo::Ctx, net: &crate::config::Ctx) -> anyhow::Res
         steps.truncate(max);
     }
     if args.brief {
-        return brief::print_brief(&steps);
+        return print_brief(&steps);
     }
     let rows: Vec<serde_json::Value> = steps
         .iter()
@@ -84,3 +69,190 @@ pub fn run(args: Args, ctx: &repo::Ctx, net: &crate::config::Ctx) -> anyhow::Res
     }));
     Ok(())
 }
+
+#[derive(clap::Args)]
+pub struct Args {
+    /// Live target. Without it every step is marked as missing a base URL.
+    #[arg(long)]
+    pub base_url: Option<String>,
+
+    /// Keep at most N steps.
+    #[arg(long)]
+    pub max: Option<usize>,
+
+    /// At most ten lines, one per step.
+    #[arg(long)]
+    pub brief: bool,
+}
+
+// One numbered line per step, for a terminal rather than a document.
+
+/// One numbered line per step, for a terminal rather than a document.
+fn print_brief(steps: &[Step]) -> anyhow::Result<()> {
+    for (n, step) in steps.iter().enumerate() {
+        println!(
+            "{}. [{}] {} {}:{} -> {}  (missing: {})",
+            n + 1,
+            step.severity,
+            step.class,
+            step.file,
+            step.line,
+            step.probe,
+            if step.missing.is_empty() {
+                "nothing".to_string()
+            } else {
+                step.missing.join(", ")
+            }
+        );
+    }
+    Ok(())
+}
+
+// Findings to ordered steps: the probe, the command, and what the plan cannot
+// know yet.
+
+const SEVERITY_ORDER: &[&str] = &["critical", "high", "medium", "low"];
+/// Severity rank for a severity the table does not name: last.
+const UNRANKED: usize = 9;
+
+fn build(
+    findings: &[scan::Finding],
+    routes: &Routes,
+    statuses: &BTreeMap<String, String>,
+    base_url: Option<&str>,
+    has_b: bool,
+) -> Vec<Step> {
+    let mut steps: Vec<Step> = findings
+        .iter()
+        .filter_map(|f| {
+            let template = steps::template(f.rule.class)?;
+            let hint = nearest_route(routes.get(&f.path), f.line);
+            let mut missing: Vec<&'static str> = template
+                .needs
+                .iter()
+                .copied()
+                .filter(|need| match *need {
+                    "base_url" => base_url.is_none(),
+                    "route" => hint.is_none(),
+                    "identity_b" => !has_b,
+                    _ => true,
+                })
+                .collect();
+            missing.sort();
+            missing.dedup();
+            let route = hint
+                .as_ref()
+                .map(|h| h.path.clone())
+                .unwrap_or("<ROUTE>".into());
+            let command = template
+                .command
+                .replace("$BASE", base_url.unwrap_or("$BASE_URL"))
+                .replace("<ROUTE>", &route);
+            // A manual step is an instruction, not a probe invocation: prefixing
+            // it with `krafter red-team` would turn it into a shell comment.
+            let full = if template.probe == "manual" {
+                command
+            } else {
+                let mut full = String::from("krafter red-team ");
+                if template.mutating {
+                    full.push_str("--mutating ");
+                }
+                full.push_str(&format!("--finding {} ", f.id));
+                full.push_str(&command);
+                full
+            };
+            Some(Step {
+                id: f.id.clone(),
+                class: f.rule.class,
+                severity: f.rule.severity,
+                file: f.path.clone(),
+                line: f.line,
+                probe: template.probe,
+                command: full,
+                mutating: template.mutating,
+                consent: template.consent,
+                missing,
+                ledger: statuses
+                    .get(&f.id)
+                    .cloned()
+                    .unwrap_or_else(|| "untested".into()),
+            })
+        })
+        .collect();
+    steps.sort_by(|a, b| {
+        let rank = |s: &str| {
+            SEVERITY_ORDER
+                .iter()
+                .position(|x| *x == s)
+                .unwrap_or(UNRANKED)
+        };
+        rank(a.severity)
+            .cmp(&rank(b.severity))
+            .then(
+                a.ledger
+                    .starts_with("PROVEN")
+                    .cmp(&b.ledger.starts_with("PROVEN")),
+            )
+            .then((a.file.as_str(), a.line).cmp(&(b.file.as_str(), b.line)))
+    });
+    steps
+}
+
+// The route each changed file serves, from triage's hits, so a step can name
+// the endpoint instead of a placeholder.
+
+/// One route a changed file declares.
+#[derive(Clone)]
+struct Route {
+    pub line: u32,
+    pub path: String,
+}
+
+/// A file's routes, keyed by its repository-relative path.
+type Routes = BTreeMap<String, Vec<Route>>;
+
+fn route_hints(hits: &triage::HitsByFile) -> Routes {
+    let mut out: Routes = BTreeMap::new();
+    for (path, file_hits) in hits {
+        for hit in file_hits {
+            if hit.kind != triage::rules::Kind::Route {
+                continue;
+            }
+            let Some(route) = hit.route.clone() else {
+                continue;
+            };
+            out.entry(path.clone()).or_default().push(Route {
+                line: hit.line,
+                path: route,
+            });
+        }
+    }
+    out
+}
+
+/// The route declared closest to a changed line.
+fn nearest_route(routes: Option<&Vec<Route>>, line: u32) -> Option<Route> {
+    routes?
+        .iter()
+        .min_by_key(|route| route.line.abs_diff(line))
+        .cloned()
+}
+
+// One step of the plan: what to prove, how, and what is still unknown.
+
+pub struct Step {
+    pub id: String,
+    pub class: &'static str,
+    pub severity: &'static str,
+    pub file: String,
+    pub line: u32,
+    pub probe: &'static str,
+    pub command: String,
+    pub mutating: bool,
+    pub consent: bool,
+    pub missing: Vec<&'static str>,
+    pub ledger: String,
+}
+
+#[cfg(test)]
+mod tests;

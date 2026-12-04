@@ -1,4 +1,4 @@
-use super::{bits::*, error::family_name};
+use super::{family_name, *};
 
 const RESET_RANK: u32 = 100;
 const TIMEOUT_RANK: u32 = 95;

@@ -1,9 +1,9 @@
 use super::Rng;
-use super::blocks::{delete_block, insert_block, overwrite_block};
-use super::constants::*;
-use super::dict::{dict_insert, dict_overwrite};
 use super::havoc_op::HavocOp;
 use super::ops::*;
+use super::*;
+use super::{delete_block, insert_block, overwrite_block};
+use super::{dict_insert, dict_overwrite};
 
 const MIN_STACK_POWER: usize = 1;
 const EMPTY_SEED_BYTES: usize = 1;

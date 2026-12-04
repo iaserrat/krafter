@@ -1,6 +1,6 @@
 use super::Rng;
-use super::bytes::{rd_u16, rd_u32, wr_u16, wr_u32};
-use super::constants::*;
+use super::*;
+use super::{rd_u16, rd_u32, wr_u16, wr_u32};
 
 const XOR_BYTE_MAX: usize = u8::MAX as usize;
 

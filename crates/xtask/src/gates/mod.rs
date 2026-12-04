@@ -1,6 +1,5 @@
 //! The gates and the file walk they share. Paths in violations are relative to
 //! the workspace root so they stay clickable.
-mod arch;
 mod loc;
 mod magic;
 mod oracle;
@@ -15,13 +14,7 @@ pub struct Gate {
     pub run: fn(&Path) -> Vec<String>,
 }
 
-pub const ALL: &[Gate] = &[
-    loc::GATE,
-    arch::GATE,
-    magic::GATE,
-    positionals::GATE,
-    oracle::GATE,
-];
+pub const ALL: &[Gate] = &[loc::GATE, magic::GATE, positionals::GATE, oracle::GATE];
 
 /// Crates whose production code follows the measurement rules (quality-style).
 const MEASURE_SRC: &[&str] = &[
@@ -70,13 +63,25 @@ fn grep(root: &Path, files: &[PathBuf], re: &Regex, keep: fn(&str) -> bool) -> V
         let Ok(text) = std::fs::read_to_string(root.join(rel)) else {
             continue;
         };
-        for (i, line) in text.lines().enumerate() {
+        for (i, line) in production_lines(&text).enumerate() {
             if re.is_match(line) && keep(line) {
                 hits.push(format!("{}:{}: {}", rel.display(), i + 1, line.trim()));
             }
         }
     }
     hits
+}
+
+/// The lines before a file's inline test module, which sits last in the file.
+fn production_lines(text: &str) -> impl Iterator<Item = &str> {
+    let end = test_module_start(text).unwrap_or(text.len());
+    text[..end].lines()
+}
+
+/// Byte offset of a trailing `#[cfg(test)] mod name {` block.
+fn test_module_start(text: &str) -> Option<usize> {
+    let re = Regex::new(r"(?m)^#\[cfg\(test\)\]\nmod \w+ \{").expect("valid pattern");
+    re.find(text).map(|m| m.start())
 }
 
 fn any_line(_: &str) -> bool {

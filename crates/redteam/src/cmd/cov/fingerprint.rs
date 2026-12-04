@@ -1,4 +1,4 @@
-use super::{Fnv, classify, error, scan};
+use super::*;
 use crate::http::Outcome;
 
 const FP_CAP: usize = 4096;
@@ -9,12 +9,12 @@ const ENTITY_TOKENS: &[&[u8]] = &[
 pub fn body_fp(o: &Outcome, canary: &str, payload: &[u8]) -> u64 {
     let mut body = o.body_raw[..o.body_raw.len().min(FP_CAP)].to_vec();
     body.make_ascii_lowercase();
-    scan::blank(&mut body, canary.as_bytes());
+    blank(&mut body, canary.as_bytes());
     if !payload.is_empty() {
-        scan::blank(&mut body, &payload.to_ascii_lowercase());
+        super::blank(&mut body, &payload.to_ascii_lowercase());
     }
     for token in ENTITY_TOKENS {
-        scan::blank(&mut body, token);
+        super::blank(&mut body, token);
     }
     hash_normalized(&body)
 }
@@ -26,11 +26,11 @@ pub fn novelty_key(o: &Outcome, canary: &str, payload: &[u8]) -> u64 {
     } else {
         crate::http::status_class(o.status) as u8
     });
-    h.u8(error::err_family_excl(&o.body_raw, payload)
+    h.u8(err_family_excl(&o.body_raw, payload)
         .map(|i| (i + 1) as u8)
         .unwrap_or(0));
-    h.u8(classify::len_bucket(o.body_len));
-    h.str(classify::ctype_class(o));
+    h.u8(len_bucket(o.body_len));
+    h.str(super::ctype_class(o));
     h.u64(body_fp(o, canary, payload));
     h.finish()
 }

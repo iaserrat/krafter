@@ -1325,6 +1325,13 @@ dependencies = [
  "tiny_http",
  "tokio",
  "toml",
+ "tree-sitter",
+ "tree-sitter-go",
+ "tree-sitter-javascript",
+ "tree-sitter-php",
+ "tree-sitter-python",
+ "tree-sitter-rust",
+ "tree-sitter-typescript",
  "url",
 ]
 
@@ -2072,6 +2079,16 @@ source = "git+https://github.com/mozilla/rust-code-analysis?rev=37e5d83c056c8cbf
 dependencies = [
  "cc",
  "tree-sitter-javascript",
+ "tree-sitter-language",
+]
+
+[[package]]
+name = "tree-sitter-php"
+version = "0.23.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f066e94e9272cfe4f1dcb07a1c50c66097eca648f2d7233d299c8ae9ed8c130c"
+dependencies = [
+ "cc",
  "tree-sitter-language",
 ]
 

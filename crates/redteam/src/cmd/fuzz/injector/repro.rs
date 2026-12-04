@@ -1,6 +1,6 @@
-use super::curl::{body_flag, header_flags};
-use super::model::Injector;
-use crate::{cmd::fuzz::encoding::escape_printf, http};
+use super::Injector;
+use super::{body_flag, header_flags};
+use crate::{cmd::fuzz::escape_printf, http};
 
 impl Injector {
     pub fn repro(&self, payload: &[u8]) -> String {

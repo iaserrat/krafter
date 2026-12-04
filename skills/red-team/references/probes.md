@@ -65,7 +65,7 @@ krafter red-team plan --scope worktree --brief      # at most ten lines
 
 ## Static scan: code patterns with reachability
 
-`krafter red-team scan --scope worktree` reads the change, not a URL. It matches sink patterns per language and reports a finding only when request input reaches the sink in the same function; a parameterised query, a `basename()` or a host allowlist between input and sink clears it. Each finding carries its CWE, its evidence, the forwarding chain it followed, and the probe above that can confirm it. Use it before Phase 1: it is a hypothesis generator with a `file:line`, not proof.
+`krafter red-team scan --scope worktree` reads the change, not a URL. It matches sink patterns per language and reports a finding only when request input reaches the sink in the same function or a function enclosing it; a parameterised query, a `basename()` or a host allowlist between input and sink clears it. Each finding carries its CWE, its evidence, the forwarding chain it followed, and the probe above that can confirm it. Use it before Phase 1: it is a hypothesis generator with a `file:line`, not proof.
 
 ```bash
 krafter red-team scan --scope worktree --min-severity high

@@ -26,13 +26,19 @@ fn run(root: &Path) -> Vec<String> {
     for probe in DETECTION {
         let integration = format!("crates/krafter/tests/red_team/{probe}.rs");
         let unit = format!("crates/redteam/src/cmd/{probe}/tests.rs");
-        let text: String = [&integration, &unit]
+        let inline = format!("crates/redteam/src/cmd/{probe}.rs");
+        let mut text: String = [&integration, &unit]
             .iter()
             .filter_map(|p| std::fs::read_to_string(root.join(p)).ok())
             .collect();
+        if let Ok(src) = std::fs::read_to_string(root.join(&inline))
+            && let Some(start) = super::test_module_start(&src)
+        {
+            text.push_str(&src[start..]);
+        }
         if text.is_empty() {
             out.push(format!(
-                "'{probe}' has no test file ({integration} or {unit})"
+                "'{probe}' has no test file ({integration}, {unit} or tests in {inline})"
             ));
         } else if !test_attr.is_match(&text) {
             out.push(format!("'{probe}' has no #[test]"));

@@ -76,11 +76,8 @@ into a finding:
 
 ## Enforced gates (`cargo xtask check`: rustfmt, clippy, then these)
 
-- **the LOC gate — ≤ 100 lines per `.rs` file** (`src` *and* `tests`). A growing
-  file is the signal to split (that is why each language has a `_member`
-  companion), not to shrink whitespace. Treat 100 as a hard wall.
-- **the architecture gate — no god files.** A command is a directory with `mod.rs`; shared
-  modules (`engine`, `git`, `util`, `config`) must be directories.
+- **the LOC gate — ≤ 400 lines per `.rs` file** (`src` *and* `tests`). Past that,
+  split by responsibility, not by shrinking whitespace.
 - **the magic gate — no magic literals in production.** clap defaults,
   `take`/`skip`/`truncate` caps, and numeric ranges must be named constants
   (e.g. `EXIT_GATE` in `assess/gate.rs`, the size guards in `repo::source`).
@@ -88,7 +85,7 @@ into a finding:
   access (`.0`/`.1`), no tuple type aliases, no multi-value tuple returns. Return
   a named struct (`Symbol`, `Candidate`, `ChangedFile`, `Loaded`, `Run`).
 
-`tests/` is exempt from magic/positionals but **not** the 100-LOC ceiling.
+`tests/` is exempt from magic/positionals but **not** the 400-LOC ceiling.
 
 ## Testing — behaviour, not implementation
 

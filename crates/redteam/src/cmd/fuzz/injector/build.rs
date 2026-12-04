@@ -1,8 +1,7 @@
 use super::{
-    channel::{Channel, authority_end, channel},
-    model::{Injector, Safety},
+    {Channel, authority_end, channel}, {Injector, Safety},
 };
-use crate::{cmd::fuzz::args::Args, config::Ctx, http, util};
+use crate::{cmd::fuzz::Args, config::Ctx, http, util};
 
 impl Injector {
     pub fn build(ctx: &Ctx, args: &Args) -> anyhow::Result<Self> {
@@ -12,7 +11,7 @@ impl Injector {
             Channel::Url => build_url(ctx, args, url, headers),
             Channel::Header => build_header(ctx, args, url, headers),
             Channel::Body => build_body(ctx, args, url, headers),
-            Channel::Multipart => super::multipart::build(ctx, args, url, headers),
+            Channel::Multipart => super::build(ctx, args, url, headers),
         }
     }
 }
