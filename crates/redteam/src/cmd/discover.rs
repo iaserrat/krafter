@@ -24,8 +24,13 @@ pub async fn run(args: Args, ctx: &Ctx) -> anyhow::Result<()> {
         paths.len(),
         soft404.status_class,
     );
-    let routes = run_paths(&args, ctx, &client, &base, paths, soft404).await;
-    emit(base, soft404, routes, reached);
+    let results = run_paths(&args, ctx, &client, &base, paths, soft404).await;
+    let unreached: Vec<String> = results.iter().filter_map(|r| r.clone().err()).collect();
+    let routes = results
+        .into_iter()
+        .filter_map(|r| r.ok().flatten())
+        .collect();
+    emit(base, soft404, routes, reached, unreached);
     Ok(())
 }
 
@@ -53,14 +58,13 @@ async fn run_paths(
     base: &str,
     paths: Vec<String>,
     soft404: Baseline,
-) -> Vec<serde_json::Value> {
+) -> Vec<Result<Option<serde_json::Value>, String>> {
     stream::iter(
         paths
             .into_iter()
             .map(|path| probe(client.clone(), base.to_string(), path, soft404)),
     )
     .buffer_unordered(args.concurrency.unwrap_or(ctx.concurrency))
-    .filter_map(|x| async move { x })
     .collect()
     .await
 }
@@ -70,15 +74,21 @@ async fn probe(
     base: String,
     path: String,
     soft404: Baseline,
-) -> Option<serde_json::Value> {
+) -> Result<Option<serde_json::Value>, String> {
     let url = format!("{}/{}", base, path.trim_start_matches('/'));
-    let outcome = http::send_once(&client, &get(&url), http::NO_SNIPPET_LEN).await;
+    let mut outcome = http::send_once(&client, &get(&url), http::NO_SNIPPET_LEN).await;
+    // A GET is safe to repeat; one retry absorbs a dropped keep-alive connection.
+    if outcome.error.is_some() {
+        outcome = http::send_once(&client, &get(&url), http::NO_SNIPPET_LEN).await;
+    }
+    if outcome.error.is_some() {
+        return Err(path);
+    }
     // A denied (401/403) response is always a live, protected route — never let
     // it collapse into the 404 baseline (all 4xx share one status class).
     let denied = http::is_denied(outcome.status);
     let distinct = outcome.status != http::NOT_FOUND && !soft404.indistinguishable(&outcome);
-    let live = outcome.error.is_none() && (denied || distinct);
-    live.then(|| route(path, url, outcome))
+    Ok((denied || distinct).then(|| route(path, url, outcome)))
 }
 
 #[derive(clap::Args)]
@@ -145,22 +155,29 @@ fn route(path: String, url: String, outcome: http::Outcome) -> serde_json::Value
     })
 }
 
-fn emit(base: String, soft404: Baseline, routes: Vec<serde_json::Value>, reached: bool) {
+fn emit(
+    base: String,
+    soft404: Baseline,
+    routes: Vec<serde_json::Value>,
+    reached: bool,
+    unreached: Vec<String>,
+) {
     let sensitive = routes
         .iter()
         .filter(|r| r["sensitive"].as_bool().unwrap_or(false))
         .count();
-    let verdict = verdict(routes.len(), sensitive, reached);
+    let verdict = verdict(routes.len(), sensitive, reached, unreached.len());
     cmd::emit(&json!({
         "tool": "discover", "base": base,
         "soft404": {"status_class": soft404.status_class, "base_len": soft404.len_bucket()},
         "found": routes.len(), "status": verdict.status, "verdict": verdict.text,
-        "routes": routes,
+        "routes": routes, "unreached": unreached,
     }));
 }
 
 /// A sensitive path is judged by its name, so it is LIKELY, never PROVEN.
-fn verdict(found: usize, sensitive: usize, reached: bool) -> Verdict {
+/// A path that got no response could be the sensitive one, so it blocks a clean result.
+fn verdict(found: usize, sensitive: usize, reached: bool, unreached: usize) -> Verdict {
     if !reached {
         Verdict::new(
             INCONCLUSIVE,
@@ -170,6 +187,11 @@ fn verdict(found: usize, sensitive: usize, reached: bool) -> Verdict {
         Verdict::new(
             LIKELY,
             format!("{found} live route(s); {sensitive} sensitive (admin/debug/config/secrets)"),
+        )
+    } else if unreached > 0 {
+        Verdict::new(
+            INCONCLUSIVE,
+            format!("INCONCLUSIVE: {unreached} path(s) got no response; see unreached"),
         )
     } else if found == 0 {
         Verdict::new(
@@ -246,7 +268,7 @@ impl Baseline {
 #[cfg(test)]
 mod tests {
     use super::Baseline;
-    use super::is_sensitive_path;
+    use super::{COULD_NOT_REPRODUCE, INCONCLUSIVE, LIKELY, is_sensitive_path, verdict};
     use crate::http::Outcome;
 
     fn out(status: u16, body_len: usize) -> Outcome {
@@ -306,5 +328,12 @@ mod tests {
                 "{path} is a live route, not a sensitive artifact"
             );
         }
+    }
+
+    #[test]
+    fn an_unanswered_path_blocks_a_clean_result() {
+        assert_eq!(verdict(2, 0, true, 1).status, INCONCLUSIVE);
+        assert_eq!(verdict(2, 0, true, 0).status, COULD_NOT_REPRODUCE);
+        assert_eq!(verdict(2, 1, true, 1).status, LIKELY);
     }
 }

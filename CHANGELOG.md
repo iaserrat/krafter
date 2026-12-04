@@ -6,6 +6,10 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `discover` retries a GET that got no response once, lists paths that still got none under `unreached`, and reports INCONCLUSIVE instead of COULD-NOT-REPRODUCE when any did.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added
