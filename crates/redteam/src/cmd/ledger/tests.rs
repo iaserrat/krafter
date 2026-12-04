@@ -66,28 +66,29 @@ fn medium_findings_do_not_gate() {
 }
 
 #[test]
-fn probe_verdicts_map_to_ledger_status() {
+fn ledger_reads_the_probe_status_and_fails_closed() {
     let cases = [
         (
-            serde_json::json!({"verdict": "PROVEN IDOR: actor A and compare actor both read 5 private record(s)"}),
+            serde_json::json!({"status": "PROVEN", "verdict": "x"}),
             super::row::PROVEN,
         ),
+        (serde_json::json!({"status": "LIKELY"}), super::row::LIKELY),
         (
-            serde_json::json!({"verdict": "no race observed (1 succeeded, 1 distinct effect)"}),
+            serde_json::json!({"status": "COULD-NOT-REPRODUCE"}),
             super::row::COULD_NOT_REPRODUCE,
         ),
+        // Prose is never parsed: a "proven"-sounding verdict without a status is not proof.
         (
-            serde_json::json!({"verdict": "JWT SAFE"}),
-            super::row::COULD_NOT_REPRODUCE,
-        ),
-        (
-            serde_json::json!({"verdict": "INCONCLUSIVE - 10 of 10 requests never completed"}),
+            serde_json::json!({"verdict": "PROVEN IDOR: both read 5 records"}),
             super::row::INCONCLUSIVE,
         ),
-        (serde_json::json!({"signal": true}), super::row::PROVEN),
         (
-            serde_json::json!({"signal": false}),
-            super::row::COULD_NOT_REPRODUCE,
+            serde_json::json!({"status": "BLOCKED"}),
+            super::row::INCONCLUSIVE,
+        ),
+        (
+            serde_json::json!({"status": "proven"}),
+            super::row::INCONCLUSIVE,
         ),
     ];
     for (doc, want) in cases {

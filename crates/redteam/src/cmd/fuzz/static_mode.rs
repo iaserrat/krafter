@@ -1,5 +1,6 @@
 use super::Args;
 use super::payloads;
+use crate::cmd::ledger::row::{COULD_NOT_REPRODUCE, INCONCLUSIVE, LIKELY, PROVEN, Verdict};
 use crate::config::Ctx;
 use crate::{cmd, http};
 use futures::{StreamExt, stream};
@@ -76,10 +77,14 @@ async fn classify_payload(
 ) -> serde_json::Value {
     let outcome = http::send_once(&client, &spec, snippet_len()).await;
     let reasons = reasons(args, &payload, &outcome, &base);
+    let matched = args
+        .match_substr
+        .as_ref()
+        .is_some_and(|m| matches(&outcome, &base, m.as_bytes()));
     json!({
         "payload": payload, "status": outcome.status, "body_len": outcome.body_len,
         "latency_ms": outcome.latency_ms, "interesting": !reasons.is_empty(),
-        "reasons": reasons, "snippet": outcome.snippet,
+        "matched": matched, "reasons": reasons, "snippet": outcome.snippet,
     })
 }
 
@@ -112,12 +117,10 @@ fn reasons(
     if reflected(payload, outcome, base) {
         out.push("payload reflected in response".into());
     }
-    if args
-        .match_substr
-        .as_ref()
-        .is_some_and(|m| outcome.snippet.contains(m))
+    if let Some(m) = args.match_substr.as_ref()
+        && matches(outcome, base, m.as_bytes())
     {
-        out.push(format!("matched '{}'", args.match_substr.as_ref().unwrap()));
+        out.push(format!("matched '{m}'"));
     }
     if let Some(error) = &outcome.error {
         out.push(format!("transport error: {error}"));
@@ -136,24 +139,50 @@ fn reflected(payload: &str, outcome: &http::Outcome, base: &http::Outcome) -> bo
         && !contains(&base.body_raw, needle)
 }
 
+/// The marker is in the full response body and absent from the baseline's: a page
+/// that already carries it proves nothing.
+fn matches(outcome: &http::Outcome, base: &http::Outcome, needle: &[u8]) -> bool {
+    outcome.error.is_none()
+        && contains(&outcome.body_raw, needle)
+        && !contains(&base.body_raw, needle)
+}
+
 fn contains(haystack: &[u8], needle: &[u8]) -> bool {
     needle.len() <= haystack.len() && haystack.windows(needle.len()).any(|w| w == needle)
 }
 
 fn emit(url: String, payloads: &[String], base: &http::Outcome, findings: Vec<serde_json::Value>) {
-    let interesting = findings
-        .iter()
-        .filter(|f| f["interesting"].as_bool().unwrap_or(false))
-        .count();
-    let verdict = if interesting > 0 {
-        "INTERESTING INPUT HANDLING"
+    let count = |key: &str| {
+        findings
+            .iter()
+            .filter(|f| f[key].as_bool().unwrap_or(false))
+            .count()
+    };
+    let interesting = count("interesting");
+    let matched = count("matched");
+    let verdict = if matched > 0 {
+        Verdict::new(
+            PROVEN,
+            format!("MATCHED: {matched} payload(s) produced the marker the baseline lacks"),
+        )
+    } else if base.error.is_some() {
+        Verdict::new(
+            INCONCLUSIVE,
+            "INCONCLUSIVE: no response to the baseline request",
+        )
+    } else if interesting > 0 {
+        Verdict::new(
+            LIKELY,
+            "INTERESTING INPUT HANDLING: status, length, latency or reflection differs from baseline",
+        )
     } else {
-        "no anomalies from these payloads"
+        Verdict::new(COULD_NOT_REPRODUCE, "no anomalies from these payloads")
     };
     cmd::emit(&json!({
         "tool": "fuzz",
         "mode": "static",
-        "verdict": verdict,
+        "status": verdict.status,
+        "verdict": verdict.text,
         "url_template": url,
         "baseline": {"status": base.status, "body_len": base.body_len, "latency_ms": base.latency_ms},
         "tested": payloads.len(),

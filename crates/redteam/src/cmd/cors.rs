@@ -2,6 +2,7 @@
 //! Origin headers and flags reflected origins, wildcard credentials,
 //! null-origin acceptance, and preflight bypasses.
 
+use crate::cmd::ledger::row::{COULD_NOT_REPRODUCE, INCONCLUSIVE, PROVEN, Verdict};
 use crate::config::Ctx;
 use crate::{cmd, http, util};
 
@@ -131,10 +132,14 @@ async fn probe(
 
 fn emit(results: &[CorsResult], issues_per_origin: &[Vec<String>]) {
     let total_issues: usize = issues_per_origin.iter().map(|i| i.len()).sum();
+    // Status 0 is no response: CORS headers that never arrived prove nothing.
+    let reached = results.iter().any(|r| r.status != http::NO_RESPONSE);
     let verdict = if total_issues > 0 {
-        "CORS MISCONFIGURATION"
+        Verdict::new(PROVEN, "CORS MISCONFIGURATION")
+    } else if reached {
+        Verdict::new(COULD_NOT_REPRODUCE, "CORS SAFE")
     } else {
-        "CORS SAFE"
+        Verdict::new(INCONCLUSIVE, "INCONCLUSIVE: no response from the target")
     };
     let result_json: Vec<serde_json::Value> = results
         .iter()
@@ -151,7 +156,8 @@ fn emit(results: &[CorsResult], issues_per_origin: &[Vec<String>]) {
         .collect();
     super::emit(&serde_json::json!({
         "probe": "cors",
-        "verdict": verdict,
+        "status": verdict.status,
+        "verdict": verdict.text,
         "origins_probed": results.len(),
         "total_issues": total_issues,
         "results": result_json,

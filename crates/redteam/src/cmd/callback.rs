@@ -1,3 +1,4 @@
+use crate::cmd::ledger::row::PROVEN;
 use serde_json::json;
 use std::io::{Read, Write};
 use std::path::PathBuf;
@@ -117,7 +118,10 @@ fn serve(args: Args) -> anyhow::Result<()> {
     announce(&args, &addr);
     let mut log = HitLog::open(args.log_file.as_ref())?;
     for mut request in server.incoming_requests() {
-        let event = capture(&mut request, args.max_body);
+        let mut event = capture(&mut request, args.max_body);
+        // The target calling home is the proof for SSRF/XXE; with --finding it is recorded.
+        event["status"] = serde_json::Value::from(PROVEN);
+        crate::cmd::record(&event);
         let line = event.to_string();
         println!("{line}");
         let _ = std::io::stdout().flush();

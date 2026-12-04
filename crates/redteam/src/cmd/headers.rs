@@ -2,6 +2,7 @@
 //! inspects security headers (HSTS, CSP, XFO, X-CTO), cookie flags
 //! (Secure, HttpOnly, SameSite), and Server disclosure.
 
+use crate::cmd::ledger::row::{COULD_NOT_REPRODUCE, INCONCLUSIVE, PROVEN, Verdict};
 use crate::config::Ctx;
 use crate::{cmd, http, util};
 use std::collections::BTreeMap;
@@ -116,15 +117,16 @@ fn emit(report: &HeaderReport) {
     if let Some(error) = &report.error {
         super::emit(&serde_json::json!({
             "probe": "headers",
+            "status": INCONCLUSIVE,
             "verdict": "HEADERS ERROR",
             "error": error,
         }));
         return;
     }
     let verdict = if report.issues.is_empty() {
-        "HEADERS SAFE"
+        Verdict::new(COULD_NOT_REPRODUCE, "HEADERS SAFE")
     } else {
-        "HEADER ISSUES FOUND"
+        Verdict::new(PROVEN, "HEADER ISSUES FOUND")
     };
     let cookies: Vec<serde_json::Value> = report
         .set_cookie
@@ -140,7 +142,8 @@ fn emit(report: &HeaderReport) {
         .collect();
     super::emit(&serde_json::json!({
         "probe": "headers",
-        "verdict": verdict,
+        "status": verdict.status,
+        "verdict": verdict.text,
         "headers": report.headers,
         "cookie_count": report.set_cookie.len(),
         "cookies": cookies,

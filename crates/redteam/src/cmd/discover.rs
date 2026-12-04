@@ -1,3 +1,4 @@
+use crate::cmd::ledger::row::{COULD_NOT_REPRODUCE, INCONCLUSIVE, LIKELY, Verdict};
 use crate::config::Ctx;
 use crate::{cmd, http};
 use futures::{StreamExt, stream};
@@ -17,13 +18,14 @@ pub async fn run(args: Args, ctx: &Ctx) -> anyhow::Result<()> {
     let short = calibrate(&client, &base, SOFT_404_PROBE_SHORT).await;
     let long = calibrate(&client, &base, SOFT_404_PROBE_LONG).await;
     let soft404 = Baseline::calibrate(&short, &long);
+    let reached = short.error.is_none() || long.error.is_none();
     eprintln!(
         "krafter: discover: {} paths against {base} (soft-404 = {}xx)",
         paths.len(),
         soft404.status_class,
     );
     let routes = run_paths(&args, ctx, &client, &base, paths, soft404).await;
-    emit(base, soft404, routes);
+    emit(base, soft404, routes, reached);
     Ok(())
 }
 
@@ -143,26 +145,42 @@ fn route(path: String, url: String, outcome: http::Outcome) -> serde_json::Value
     })
 }
 
-fn emit(base: String, soft404: Baseline, routes: Vec<serde_json::Value>) {
+fn emit(base: String, soft404: Baseline, routes: Vec<serde_json::Value>, reached: bool) {
     let sensitive = routes
         .iter()
         .filter(|r| r["sensitive"].as_bool().unwrap_or(false))
         .count();
-    let verdict = verdict(routes.len(), sensitive);
+    let verdict = verdict(routes.len(), sensitive, reached);
     cmd::emit(&json!({
         "tool": "discover", "base": base,
         "soft404": {"status_class": soft404.status_class, "base_len": soft404.len_bucket()},
-        "found": routes.len(), "verdict": verdict, "routes": routes,
+        "found": routes.len(), "status": verdict.status, "verdict": verdict.text,
+        "routes": routes,
     }));
 }
 
-fn verdict(found: usize, sensitive: usize) -> String {
-    if found == 0 {
-        "no routes distinguishable from the soft-404 baseline".into()
+/// A sensitive path is judged by its name, so it is LIKELY, never PROVEN.
+fn verdict(found: usize, sensitive: usize, reached: bool) -> Verdict {
+    if !reached {
+        Verdict::new(
+            INCONCLUSIVE,
+            "INCONCLUSIVE: no response to the soft-404 calibration",
+        )
     } else if sensitive > 0 {
-        format!("{found} live route(s); {sensitive} sensitive (admin/debug/config/secrets)")
+        Verdict::new(
+            LIKELY,
+            format!("{found} live route(s); {sensitive} sensitive (admin/debug/config/secrets)"),
+        )
+    } else if found == 0 {
+        Verdict::new(
+            COULD_NOT_REPRODUCE,
+            "no routes distinguishable from the soft-404 baseline",
+        )
     } else {
-        format!("{found} live route(s) found")
+        Verdict::new(
+            COULD_NOT_REPRODUCE,
+            format!("{found} live route(s) found, none sensitive"),
+        )
     }
 }
 

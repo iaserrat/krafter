@@ -78,23 +78,36 @@ pub fn classify(row: &mut Row, class: String, severity: String, status: Option<S
 
 // What a probe's result document means for the ledger row it names.
 
-/// A probe document's verdict, mapped to a ledger status. The document either
-/// carries `verdict` (most probes) or `signal` (timing).
+/// A probe's conclusion: the ledger status its oracle decided, and the sentence for people.
+pub struct Verdict {
+    pub status: &'static str,
+    pub text: String,
+}
+
+impl Verdict {
+    pub fn new(status: &'static str, text: impl Into<String>) -> Self {
+        Self {
+            status,
+            text: text.into(),
+        }
+    }
+}
+
+/// The statuses a probe may report. Its own oracle decides; the ledger only reads it.
+pub const PROBE_STATUSES: &[&str] = &[PROVEN, LIKELY, COULD_NOT_REPRODUCE, INCONCLUSIVE];
+
+/// A probe document's `status`. Anything missing or unknown is INCONCLUSIVE:
+/// the ledger fails closed, never open.
 pub fn status_from_document(doc: &serde_json::Value) -> &'static str {
-    if let Some(signal) = doc.get("signal").and_then(|s| s.as_bool()) {
-        return if signal { PROVEN } else { COULD_NOT_REPRODUCE };
-    }
-    let Some(text) = doc.get("verdict").and_then(|v| v.as_str()) else {
-        return INCONCLUSIVE;
-    };
-    let lower = text.to_lowercase();
-    if lower.contains("inconclusive") || lower.contains("error") {
-        INCONCLUSIVE
-    } else if lower.contains("safe") || lower.starts_with("no ") || lower.contains(" no ") {
-        COULD_NOT_REPRODUCE
-    } else {
-        PROVEN
-    }
+    let status = doc
+        .get("status")
+        .and_then(|v| v.as_str())
+        .unwrap_or_default();
+    PROBE_STATUSES
+        .iter()
+        .find(|s| **s == status)
+        .copied()
+        .unwrap_or(INCONCLUSIVE)
 }
 
 pub fn mechanism_from_document(doc: &serde_json::Value) -> &str {
@@ -107,14 +120,9 @@ pub fn mechanism_from_document(doc: &serde_json::Value) -> &str {
 pub fn excerpt(doc: &serde_json::Value) -> String {
     let text = doc
         .get("verdict")
+        .or_else(|| doc.get("note"))
         .and_then(|v| v.as_str())
-        .map(str::to_string)
-        .unwrap_or_else(|| {
-            doc.get("signal")
-                .and_then(|s| s.as_bool())
-                .map(|s| format!("signal={s}"))
-                .unwrap_or_default()
-        });
+        .unwrap_or_default();
     text.chars().take(EXCERPT_CHARS).collect()
 }
 

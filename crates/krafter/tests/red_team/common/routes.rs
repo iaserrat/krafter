@@ -16,12 +16,15 @@ pub(super) fn handle(
     url: &str,
     origin: Option<String>,
     user: Option<String>,
+    bearer: Option<String>,
 ) -> Resp {
     let (path, query) = url
         .split_once('?')
         .map_or((url, None), |(p, q)| (p, Some(q)));
     match path {
         p if p.starts_with("/records/") => records(method, p, user),
+        "/jwt-strict" => jwt(bearer.as_deref(), false),
+        "/jwt-weak" => jwt(bearer.as_deref(), true),
         "/echo" => echo(query),
         "/cors" => cors(origin),
         "/secure" => secure(),
@@ -52,6 +55,33 @@ fn records(method: &str, path: &str, user: Option<String>) -> Resp {
         &format!(r#"{{"id":"{id}","owner_id":2,"ssn":"000-00-{id}","data":"rec {id}"}}"#),
     )
 }
+// A JWT-protected route. Both variants reject a bad signature, so the probe's
+// invalid-signature control is always rejected. `/jwt-weak` additionally accepts
+// an `alg: none` token — the classic verification bypass — while `/jwt-strict`
+// does not. The fixture recognises the one known-good token by its signature
+// rather than re-implementing HS256; the probe only needs the accept/reject
+// decision to differ between a real signature and a forgery.
+const VALID_SIG: &str = "vQHMObu-fEQFGqp2gPMlOYIth7OV-7xhBaNacfhA74I";
+const NONE_HEADER: &str = "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0";
+
+fn jwt(bearer: Option<&str>, weak: bool) -> Resp {
+    let token = match bearer.and_then(|b| b.strip_prefix("Bearer ")) {
+        Some(t) => t,
+        None => return json(401, r#"{"error":"no token"}"#),
+    };
+    let parts: Vec<&str> = token.split('.').collect();
+    let accepted = match parts.as_slice() {
+        [header, _, sig] if *header == NONE_HEADER && sig.is_empty() => weak,
+        [_, _, sig] => *sig == VALID_SIG,
+        _ => false,
+    };
+    if accepted {
+        json(200, r#"{"ok":true,"sub":"1"}"#)
+    } else {
+        json(401, r#"{"error":"invalid signature"}"#)
+    }
+}
+
 fn echo(query: Option<&str>) -> Resp {
     for kv in query.unwrap_or("").split('&') {
         if let Some(value) = kv.strip_prefix("debug=") {

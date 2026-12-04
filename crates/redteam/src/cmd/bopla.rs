@@ -1,3 +1,4 @@
+use crate::cmd::ledger::row::{COULD_NOT_REPRODUCE, INCONCLUSIVE, PROVEN, Verdict};
 use crate::config::Ctx;
 use crate::{cmd, http, util};
 use serde_json::{Value, json};
@@ -25,16 +26,36 @@ pub async fn run(args: Args, ctx: &Ctx) -> anyhow::Result<()> {
     );
     let mut results = Vec::new();
     let mut accepted = Vec::new();
+    let mut cleared = false;
     for raw in &args.fields {
         let (key, value) = parse(raw)?;
         let result = probe_field(&args, &client, &target, &base_obj, &key, &value).await;
-        let accepted_field = result.status == Status::Accepted;
         results.push(result_json(&key, &value, &result));
-        if accepted_field {
+        cleared |= result.status == Status::Cleared;
+        if result.status == Status::Accepted {
             accepted.push(key);
         }
     }
-    emit(args.as_profile, target, accepted, results);
+    let verdict = if !accepted.is_empty() {
+        Verdict::new(
+            PROVEN,
+            format!(
+                "MASS ASSIGNMENT: persisted privileged field(s): {}",
+                accepted.join(", ")
+            ),
+        )
+    } else if cleared {
+        Verdict::new(
+            COULD_NOT_REPRODUCE,
+            "no candidate field persisted — mass assignment not observed for these keys",
+        )
+    } else {
+        Verdict::new(
+            INCONCLUSIVE,
+            "INCONCLUSIVE: no field could be checked (pass --field and --read-url; reads must succeed and start without the value)",
+        )
+    };
+    emit(args.as_profile, target, accepted, results, verdict);
     Ok(())
 }
 
@@ -126,10 +147,15 @@ async fn probe_field(
     .await;
     let after = http::send_once(client, &read, http::NO_SNIPPET_LEN).await;
     let now = persisted(&after.body_raw, key, value);
+    // No response, or the value was already there: the write cannot be judged.
+    let unjudgeable =
+        before.error.is_some() || write.error.is_some() || after.error.is_some() || baseline;
     ProbeResult {
         write_status: write.status,
         read_status: after.status,
-        status: if now && !baseline {
+        status: if unjudgeable {
+            Status::Inconclusive
+        } else if now {
             Status::Accepted
         } else {
             Status::Cleared
@@ -154,18 +180,12 @@ fn emit(
     target: Target,
     accepted: Vec<String>,
     results: Vec<serde_json::Value>,
+    verdict: Verdict,
 ) {
-    let verdict = if accepted.is_empty() {
-        "no candidate field persisted — mass assignment not observed for these keys".to_string()
-    } else {
-        format!(
-            "MASS ASSIGNMENT: persisted privileged field(s): {}",
-            accepted.join(", ")
-        )
-    };
     cmd::emit(&json!({
         "tool": "bopla", "write_url": target.write_url, "read_url": target.read_url,
-        "as": as_profile, "verdict": verdict, "accepted_fields": accepted, "results": results,
+        "as": as_profile, "status": verdict.status, "verdict": verdict.text,
+        "accepted_fields": accepted, "results": results,
     }));
 }
 

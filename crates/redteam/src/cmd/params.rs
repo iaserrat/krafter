@@ -1,4 +1,5 @@
 use crate::cmd::cov;
+use crate::cmd::ledger::row::{COULD_NOT_REPRODUCE, INCONCLUSIVE, LIKELY, Verdict};
 use crate::config::Ctx;
 use crate::{cmd, http};
 use futures::{StreamExt, stream};
@@ -21,7 +22,7 @@ pub async fn run(args: Args, ctx: &Ctx) -> anyhow::Result<()> {
         baseline.noisy
     );
     let found = run_names(&args, ctx, &client, &base, &headers, &baseline, names).await;
-    emit(base, args.location, baseline.noisy, found);
+    emit(base, args.location, &baseline, found);
     Ok(())
 }
 
@@ -77,6 +78,7 @@ struct Baseline {
     pub len_bucket: u8,
     pub reflected: bool,
     pub noisy: bool,
+    pub responded: bool,
 }
 
 async fn sample(
@@ -110,6 +112,7 @@ async fn sample(
         len_bucket,
         reflected: reflects(&b1),
         noisy,
+        responded: b1.error.is_none(),
     }
 }
 
@@ -219,16 +222,25 @@ const BUILTIN: &[&str] = &[
     "raw",
 ];
 
-fn emit(base: String, location: String, noisy: bool, found: Vec<serde_json::Value>) {
-    let verdict = if found.is_empty() {
-        "no hidden parameters reacted".to_string()
+/// A parameter that changes the response is a lead for another probe, never proof.
+fn emit(base: String, location: String, baseline: &Baseline, found: Vec<serde_json::Value>) {
+    let verdict = if !baseline.responded {
+        Verdict::new(
+            INCONCLUSIVE,
+            "INCONCLUSIVE: no response to the baseline request",
+        )
+    } else if found.is_empty() {
+        Verdict::new(COULD_NOT_REPRODUCE, "no hidden parameters reacted")
     } else {
-        format!("{} parameter(s) the server reacts to", found.len())
+        Verdict::new(
+            LIKELY,
+            format!("{} parameter(s) the server reacts to", found.len()),
+        )
     };
     cmd::emit(&json!({
         "tool": "params", "url": base, "location": location,
-        "noisy_endpoint": noisy, "found": found.len(),
-        "verdict": verdict, "parameters": found,
+        "noisy_endpoint": baseline.noisy, "found": found.len(),
+        "status": verdict.status, "verdict": verdict.text, "parameters": found,
     }));
 }
 

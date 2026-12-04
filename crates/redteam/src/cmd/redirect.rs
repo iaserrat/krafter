@@ -1,6 +1,7 @@
 //! `krafter red-team redirect` — open redirect: does the target send the client
 //! to a host the attacker chose? Baseline-subtracted, redirects not followed.
 
+use crate::cmd::ledger::row::{COULD_NOT_REPRODUCE, INCONCLUSIVE, PROVEN, Verdict};
 use crate::config::Ctx;
 use crate::{cmd, http};
 use serde_json::json;
@@ -41,13 +42,18 @@ pub async fn run(args: Args, ctx: &Ctx) -> anyhow::Result<()> {
             }));
         }
     }
-    let verdict = if findings.is_empty() {
-        "NO OPEN REDIRECT"
+    let verdict = if !findings.is_empty() {
+        Verdict::new(PROVEN, "OPEN REDIRECT")
+    } else if baseline.error.is_some() {
+        Verdict::new(
+            INCONCLUSIVE,
+            "INCONCLUSIVE: no response to the baseline request",
+        )
     } else {
-        "OPEN REDIRECT"
+        Verdict::new(COULD_NOT_REPRODUCE, "NO OPEN REDIRECT")
     };
     cmd::emit(&json!({
-        "tool": "redirect", "url_template": spec.url, "verdict": verdict,
+        "tool": "redirect", "url_template": spec.url, "status": verdict.status, "verdict": verdict.text,
         "canary": CANARY_HOST, "tested": payloads_len(&args, DEFAULT_PAYLOADS),
         "baseline": {"status": baseline.status, "location": baseline.location},
         "findings": findings,

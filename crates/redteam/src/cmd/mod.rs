@@ -71,13 +71,10 @@ pub fn emit(v: &serde_json::Value) {
     record(&doc);
 }
 
-/// A probe result with a finding id becomes a ledger row. Never fatal: the
-/// probe's output is already on stdout.
-fn record(doc: &serde_json::Value) {
-    let (Some(id), true) = (
-        finding(),
-        doc.get("verdict").is_some() || doc.get("signal").is_some(),
-    ) else {
+/// A probe result with a finding id and a `status` becomes a ledger row. Never
+/// fatal: the probe's output is already on stdout.
+pub(crate) fn record(doc: &serde_json::Value) {
+    let (Some(id), Some(_)) = (finding(), doc.get("status")) else {
         return;
     };
     if let Err(e) = ledger::record_probe(&id, doc) {

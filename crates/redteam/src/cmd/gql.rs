@@ -1,6 +1,7 @@
 //! `krafter red-team gql` — GraphQL security probe. Tests introspection exposure,
 //! query batching, alias-based rate-limit bypass, and GET-based queries.
 
+use crate::cmd::ledger::row::{COULD_NOT_REPRODUCE, INCONCLUSIVE, LIKELY, PROVEN, Verdict};
 use crate::config::Ctx;
 use crate::{cmd, http, util};
 use serde_json::json;
@@ -16,6 +17,7 @@ pub async fn run(args: Args, ctx: &Ctx) -> anyhow::Result<()> {
         alias_accepted: false,
         alias_count: 0,
         get_query_enabled: false,
+        responded: false,
         issues: Vec::new(),
     };
     if args.introspection {
@@ -38,7 +40,9 @@ pub async fn run(args: Args, ctx: &Ctx) -> anyhow::Result<()> {
         findings.alias_accepted = accepted;
         findings.alias_count = count;
     }
-    findings.get_query_enabled = get_query(&client, ctx, &url, &extra).await?;
+    let get = get_query(&client, ctx, &url, &extra).await?;
+    findings.get_query_enabled = has_data(&get.body_raw);
+    findings.responded = get.error.is_none();
     emit(&findings);
     Ok(())
 }
@@ -135,7 +139,7 @@ async fn get_query(
     ctx: &Ctx,
     url: &str,
     extra: &[(String, String)],
-) -> anyhow::Result<bool> {
+) -> anyhow::Result<http::Outcome> {
     let encoded = "{__typename}".replace('{', "%7B").replace('}', "%7D");
     let get_url = format!("{url}?query={encoded}");
     let mut spec = cmd::base_spec(ctx, "GET", &get_url, &[], None)?;
@@ -143,8 +147,7 @@ async fn get_query(
         spec.headers
             .push(http::RequestHeader::Text(k.clone(), v.clone()));
     }
-    let out = http::send_once(client, &spec, http::NO_SNIPPET_LEN).await;
-    Ok(has_data(&out.body_raw))
+    Ok(http::send_once(client, &spec, http::NO_SNIPPET_LEN).await)
 }
 
 struct GqlFindings {
@@ -154,6 +157,8 @@ struct GqlFindings {
     pub alias_accepted: bool,
     pub alias_count: usize,
     pub get_query_enabled: bool,
+    /// The GET probe, which always runs, got a response.
+    pub responded: bool,
     pub issues: Vec<String>,
 }
 
@@ -171,14 +176,25 @@ fn emit(f: &GqlFindings) {
     if f.get_query_enabled {
         issues.push("get-based-queries-enabled".into());
     }
-    let verdict = if issues.is_empty() {
-        "GRAPHQL SAFE"
+    // Each enabled feature is an executed operation; the alias count alone does not
+    // show a rate limit was bypassed.
+    let executed = f.introspection_enabled || f.batching_enabled || f.get_query_enabled;
+    let verdict = if executed {
+        Verdict::new(PROVEN, "GRAPHQL MISCONFIGURATION")
+    } else if f.alias_accepted {
+        Verdict::new(
+            LIKELY,
+            "GRAPHQL MISCONFIGURATION: aliases accepted, rate limit not tested",
+        )
+    } else if f.responded {
+        Verdict::new(COULD_NOT_REPRODUCE, "GRAPHQL SAFE")
     } else {
-        "GRAPHQL MISCONFIGURATION"
+        Verdict::new(INCONCLUSIVE, "INCONCLUSIVE: no response from the endpoint")
     };
     super::emit(&serde_json::json!({
         "probe": "gql",
-        "verdict": verdict,
+        "status": verdict.status,
+        "verdict": verdict.text,
         "introspection_enabled": f.introspection_enabled,
         "introspection_field_count": f.field_count,
         "batching_enabled": f.batching_enabled,

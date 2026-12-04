@@ -1,4 +1,5 @@
 use crate::cmd::cov;
+use crate::cmd::ledger::row::{COULD_NOT_REPRODUCE, INCONCLUSIVE, PROVEN, Verdict};
 use crate::config::Ctx;
 use crate::{cmd, http};
 use futures::{StreamExt, stream};
@@ -182,18 +183,31 @@ fn emit(
     cells: Vec<serde_json::Value>,
 ) {
     let findings = findings(&cells);
-    let verdict = if findings.is_empty() {
-        "no function-level authz gap observed".to_string()
-    } else {
-        format!(
-            "FUNCTION-LEVEL AUTHZ GAP: {} lower-privileged state-changing call(s)",
-            findings.len()
+    // A gap is differential: the same actor is denied elsewhere and the authorized
+    // actor reaches the same method, so the gate exists and this call bypasses it.
+    let reached = cells.iter().any(|c| {
+        c["status"]
+            .as_u64()
+            .is_some_and(|s| s != u64::from(http::NO_RESPONSE))
+    });
+    let verdict = if !findings.is_empty() {
+        Verdict::new(
+            PROVEN,
+            format!(
+                "FUNCTION-LEVEL AUTHZ GAP: {} lower-privileged state-changing call(s)",
+                findings.len()
+            ),
         )
+    } else if reached {
+        Verdict::new(COULD_NOT_REPRODUCE, "no function-level authz gap observed")
+    } else {
+        Verdict::new(INCONCLUSIVE, "INCONCLUSIVE: no response from the target")
     };
     cmd::emit(&json!({
         "tool": "matrix", "url": url, "methods": methods,
         "identities": identities.into_iter().map(|i| i.label).collect::<Vec<_>>(),
-        "verdict": verdict, "findings": findings, "matrix": cells,
+        "status": verdict.status, "verdict": verdict.text, "findings": findings,
+        "matrix": cells,
     }));
 }
 

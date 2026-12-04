@@ -1,4 +1,5 @@
 use crate::cmd::cov;
+use crate::cmd::ledger::row::{COULD_NOT_REPRODUCE, INCONCLUSIVE, LIKELY, PROVEN, Verdict};
 use crate::config::Ctx;
 use crate::{cmd, http};
 use futures::{StreamExt, stream};
@@ -126,13 +127,18 @@ fn class_name(
     a_ok: bool,
     anon_ok: bool,
 ) -> &'static str {
-    if !a_ok {
+    if a.error.is_some() {
+        "error"
+    } else if !a_ok {
         "denied"
     } else if anon_ok && anon.body_sha8 == a.body_sha8 {
         "public"
-    } else if b.is_some_and(|b| is2xx(b.status) && b.body_sha8 == a.body_sha8 && !anon_ok) {
+    } else if b.is_some_and(|b| is2xx(b.status) && b.body_sha8 == a.body_sha8)
+        && !anon_ok
+        && anon.error.is_none()
+    {
         "cross_user_proven"
-    } else if b.is_some_and(|b| !is2xx(b.status)) {
+    } else if b.is_some_and(|b| b.error.is_none() && !is2xx(b.status)) {
         // Negative control: compare actor was DENIED this record, so A reading
         // it is correct per-user scoping, not cross-user access.
         "scoped"
@@ -258,7 +264,7 @@ fn emit(args: &Args, url: String, tested: usize, hits: Vec<Hit>) {
     let verdict = summary.verdict(args.compare.is_some(), hits.len());
     let results = hits
         .iter()
-        .filter(|h| h.class != "denied")
+        .filter(|h| h.class != "denied" && h.class != "error")
         .take(MAX_RESULT_ROWS)
         .map(hit_json)
         .collect::<Vec<_>>();
@@ -269,7 +275,8 @@ fn emit(args: &Args, url: String, tested: usize, hits: Vec<Hit>) {
         "blocked_responses": summary.blocked,
         "exposed_fields": summary.key_union.into_iter().collect::<Vec<_>>(),
         "sensitive_fields": summary.sensitive_union.into_iter().collect::<Vec<_>>(),
-        "verdict": verdict,
+        "status": verdict.status,
+        "verdict": verdict.text,
         "results": results,
     }));
 }
@@ -303,34 +310,45 @@ impl Summary {
         s
     }
 
-    fn verdict(&self, has_compare: bool, total: usize) -> String {
-        let proven = *self.by_class.get("cross_user_proven").unwrap_or(&0);
-        let accessible = *self.by_class.get("accessible").unwrap_or(&0);
-        let public = *self.by_class.get("public").unwrap_or(&0);
-        if self.blocked * 2 >= total && self.blocked > 0 {
-            return "INCONCLUSIVE: majority blocked".into();
-        }
-        if proven > 0 {
-            return format!(
-                "PROVEN IDOR: actor A and compare actor both read {proven} private record(s)"
+    fn verdict(&self, has_compare: bool, total: usize) -> Verdict {
+        let count = |class| *self.by_class.get(class).unwrap_or(&0);
+        let proven = count("cross_user_proven");
+        let errors = count("error");
+        if errors * 2 >= total {
+            return Verdict::new(
+                INCONCLUSIVE,
+                format!("INCONCLUSIVE: {errors} of {total} requests got no response"),
             );
         }
-        if accessible >= 2 && self.distinct_private.len() >= 2 {
-            return likely(has_compare);
+        if self.blocked * 2 >= total && self.blocked > 0 {
+            return Verdict::new(INCONCLUSIVE, "INCONCLUSIVE: majority blocked");
         }
-        if public >= 1 {
-            return "PUBLIC EXPOSURE: unauthenticated control also reads these".into();
+        if proven > 0 {
+            return Verdict::new(
+                PROVEN,
+                format!(
+                    "PROVEN IDOR: actor A and compare actor both read {proven} private record(s)"
+                ),
+            );
         }
-        "no broad access from actor A".into()
+        if count("accessible") >= 2 && self.distinct_private.len() >= 2 {
+            return Verdict::new(LIKELY, likely(has_compare));
+        }
+        if count("public") >= 1 {
+            return Verdict::new(
+                LIKELY,
+                "PUBLIC EXPOSURE: unauthenticated control also reads these",
+            );
+        }
+        Verdict::new(COULD_NOT_REPRODUCE, "no broad access from actor A")
     }
 }
 
-fn likely(has_compare: bool) -> String {
+fn likely(has_compare: bool) -> &'static str {
     if has_compare {
         "LIKELY IDOR: actor A reads multiple private records; seed compare-owned ids to prove"
-            .into()
     } else {
-        "LIKELY IDOR: actor A reads multiple private records; add --compare to prove".into()
+        "LIKELY IDOR: actor A reads multiple private records; add --compare to prove"
     }
 }
 

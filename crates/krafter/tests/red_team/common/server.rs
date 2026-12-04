@@ -16,6 +16,7 @@ pub fn start_server() -> u16 {
                 req.url(),
                 header_val(&req, "origin"),
                 header_val(&req, "x-user"),
+                header_val(&req, "authorization"),
             );
             let mut resp = Response::from_string(r.body).with_status_code(r.code);
             for (k, v) in &r.headers {

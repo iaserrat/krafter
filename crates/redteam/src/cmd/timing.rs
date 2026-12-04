@@ -1,6 +1,7 @@
 //! `krafter red-team timing` — measure response-latency differences between two inputs.
 //! Interleaves variants to cancel drift and reports distributions.
 
+use crate::cmd::ledger::row::{COULD_NOT_REPRODUCE, LIKELY};
 use crate::config::Ctx;
 use crate::http;
 use crate::util::Stats;
@@ -88,6 +89,8 @@ fn emit(url_template: &str, a_value: &str, b_value: &str, a: Stats, b: Stats) {
         "b": b,
         "median_delta_us": round2(median_delta),
         "signal": signal,
+        // A statistical difference is a lead: LIKELY, never PROVEN.
+        "status": if signal { LIKELY } else { COULD_NOT_REPRODUCE },
         "note": note(signal),
     }));
 }

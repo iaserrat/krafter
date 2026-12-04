@@ -1,4 +1,5 @@
 use crate::cmd::cov;
+use crate::cmd::ledger::row::{COULD_NOT_REPRODUCE, INCONCLUSIVE, LIKELY, Verdict};
 use crate::config::Ctx;
 use crate::{cmd, http};
 use base64::Engine as _;
@@ -130,15 +131,22 @@ fn emit(session: &Session) {
         .take(MAX_ANOMALIES)
         .map(|r| finding_json(r, &session.inj))
         .collect::<Vec<_>>();
-    let verdict = if out.is_empty() {
-        "no anomalies in this campaign"
+    // A coverage anomaly is a lead, not proof: static mode with --match-substr proves.
+    let verdict = if session.base.error.is_some() {
+        Verdict::new(
+            INCONCLUSIVE,
+            "INCONCLUSIVE: no response to the baseline request",
+        )
+    } else if out.is_empty() {
+        Verdict::new(COULD_NOT_REPRODUCE, "no anomalies in this campaign")
     } else {
-        "ANOMALIES FOUND"
+        Verdict::new(LIKELY, "ANOMALIES FOUND")
     };
     cmd::emit(&json!({
         "tool": "fuzz",
         "mode": "mutate",
-        "verdict": verdict,
+        "status": verdict.status,
+        "verdict": verdict.text,
         "seed": session.seed_val,
         "url_template": session.args.url,
         "channel": session.inj.channel_name(),

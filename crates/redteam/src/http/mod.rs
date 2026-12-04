@@ -302,6 +302,8 @@ async fn read_response(resp: reqwest::Response, start: Instant, snippet_len: usi
 
 const STATUS_CLASS_DIVISOR: u16 = 100;
 pub const NOT_FOUND: u16 = 404;
+/// The status an `Outcome` carries when no response arrived.
+pub const NO_RESPONSE: u16 = 0;
 const SUCCESS_MIN: u16 = 200;
 const SUCCESS_MAX_EXCLUSIVE: u16 = 300;
 const REDIRECT_MAX_EXCLUSIVE: u16 = 400;

@@ -2,6 +2,7 @@
 //! (alg=none, key confusion, blank secret, kid injection), and verifies
 //! acceptance against a target endpoint.
 
+use crate::cmd::ledger::row::{COULD_NOT_REPRODUCE, INCONCLUSIVE, PROVEN, Verdict};
 use crate::config::Ctx;
 use crate::{cmd, http};
 use base64::Engine;
@@ -245,11 +246,17 @@ struct Finding {
 }
 
 fn emit(findings: &[Finding], control_status: u16) {
+    // A forgery only proves a bypass when the endpoint rejects the bad-signature control.
     let exploited = findings.iter().any(|f| f.verdict == "VULNERABLE");
     let verdict = if exploited {
-        "JWT EXPLOITABLE"
+        Verdict::new(PROVEN, "JWT EXPLOITABLE")
+    } else if control_status < REJECT_THRESHOLD {
+        Verdict::new(
+            INCONCLUSIVE,
+            "INCONCLUSIVE: the bad-signature control was not rejected, so forgeries cannot be judged",
+        )
     } else {
-        "JWT SAFE"
+        Verdict::new(COULD_NOT_REPRODUCE, "JWT SAFE")
     };
     let results: Vec<serde_json::Value> = findings
         .iter()
@@ -265,7 +272,8 @@ fn emit(findings: &[Finding], control_status: u16) {
         .collect();
     super::emit(&serde_json::json!({
         "probe": "jwt",
-        "verdict": verdict,
+        "status": verdict.status,
+        "verdict": verdict.text,
         "control_status": control_status,
         "signature_validated": control_status >= REJECT_THRESHOLD,
         "attacks_probed": findings.len(),

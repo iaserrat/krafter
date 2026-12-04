@@ -1,6 +1,7 @@
 //! `krafter red-team race` — fire N identical requests at a barrier to expose TOCTOU /
 //! missing-lock bugs such as double-spend, coupon reuse, or limit bypass.
 
+use crate::cmd::ledger::row::{COULD_NOT_REPRODUCE, INCONCLUSIVE, LIKELY, Verdict};
 use crate::config::Ctx;
 use crate::http;
 use serde_json::json;
@@ -59,7 +60,7 @@ pub async fn run(a: Args, ctx: &Ctx) -> anyhow::Result<()> {
         }
     }
 
-    emit(Verdict {
+    emit(RaceRun {
         url: &spec.url,
         success_range: &a.success,
         fired: a.count,
@@ -120,7 +121,7 @@ fn parse(s: &str) -> anyhow::Result<StatusRange> {
 const DISTINCT_EFFECT_THRESHOLD: usize = 1;
 const NO_ERRORS: usize = 0;
 
-struct Verdict<'a> {
+struct RaceRun<'a> {
     pub url: &'a str,
     pub success_range: &'a str,
     pub fired: usize,
@@ -131,7 +132,7 @@ struct Verdict<'a> {
     pub latencies: &'a [u64],
 }
 
-fn emit(v: Verdict) {
+fn emit(v: RaceRun) {
     let verdict = verdict(v.fired, v.successes, v.distinct_successes, v.errors);
     super::emit(&json!({
         "tool": "race",
@@ -143,11 +144,14 @@ fn emit(v: Verdict) {
         "errors": v.errors,
         "by_status": v.by_status.into_iter().map(|(k, c)| (k.to_string(), c)).collect::<BTreeMap<_, _>>(),
         "latency": crate::util::stats(v.latencies),
-        "verdict": verdict,
+        "status": verdict.status,
+        "verdict": verdict.text,
     }));
 }
 
-fn verdict(fired: usize, successes: usize, distinct: usize, errors: usize) -> String {
+/// Distinct effects show the endpoint is not idempotent; whether only one should
+/// succeed is a business rule the probe cannot see, so it is LIKELY, not PROVEN.
+fn verdict(fired: usize, successes: usize, distinct: usize, errors: usize) -> Verdict {
     // A dropped request can hide an effect; it cannot invent one. Observed
     // distinct effects are proof on their own, everything else needs a full run.
     if distinct > DISTINCT_EFFECT_THRESHOLD {
@@ -156,17 +160,26 @@ fn verdict(fired: usize, successes: usize, distinct: usize, errors: usize) -> St
         } else {
             String::new()
         };
-        return format!(
-            "POSSIBLE RACE - {successes} succeeded with {distinct} DISTINCT effects; if only one should, this is a TOCTOU/missing-lock bug{caveat}"
+        return Verdict::new(
+            LIKELY,
+            format!(
+                "POSSIBLE RACE - {successes} succeeded with {distinct} DISTINCT effects; if only one should, this is a TOCTOU/missing-lock bug{caveat}"
+            ),
         );
     }
     if errors > NO_ERRORS {
-        return format!(
-            "INCONCLUSIVE - {errors} of {fired} requests never completed, so a locked endpoint and a dropped connection look the same; rerun or lower --count"
+        return Verdict::new(
+            INCONCLUSIVE,
+            format!(
+                "INCONCLUSIVE - {errors} of {fired} requests never completed, so a locked endpoint and a dropped connection look the same; rerun or lower --count"
+            ),
         );
     }
-    format!(
-        "no race observed ({successes} succeeded, {distinct} distinct effect); endpoint looks idempotent/locked"
+    Verdict::new(
+        COULD_NOT_REPRODUCE,
+        format!(
+            "no race observed ({successes} succeeded, {distinct} distinct effect); endpoint looks idempotent/locked"
+        ),
     )
 }
 
@@ -180,27 +193,27 @@ mod tests {
     fn a_dropped_run_cannot_claim_a_locked_endpoint() {
         // 15 of 20 never completed: "no race" would be indistinguishable from
         // "the requests that would have raced never arrived".
-        let v = verdict(FIRED, 5, 1, 15);
+        let v = verdict(FIRED, 5, 1, 15).text;
         assert!(v.starts_with("INCONCLUSIVE"), "{v}");
     }
 
     #[test]
     fn observed_effects_stand_even_when_some_requests_dropped() {
         // A dropped request can hide an effect, never create one.
-        let v = verdict(FIRED, 5, 5, 15);
+        let v = verdict(FIRED, 5, 5, 15).text;
         assert!(v.starts_with("POSSIBLE RACE"), "{v}");
         assert!(v.contains("never completed"), "{v}");
     }
 
     #[test]
     fn one_distinct_effect_is_not_a_race() {
-        let v = verdict(FIRED, 1, 1, 0);
+        let v = verdict(FIRED, 1, 1, 0).text;
         assert!(v.starts_with("no race observed"), "{v}");
     }
 
     #[test]
     fn distinct_effects_are_a_race() {
-        let v = verdict(FIRED, 6, 6, 0);
+        let v = verdict(FIRED, 6, 6, 0).text;
         assert!(v.starts_with("POSSIBLE RACE"), "{v}");
     }
 }

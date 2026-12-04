@@ -1,6 +1,7 @@
 //! The smuggle result document: one row per technique, one verdict for the run.
 
 use super::Args;
+use crate::cmd::ledger::row::{COULD_NOT_REPRODUCE, INCONCLUSIVE, PROVEN, Verdict};
 use crate::cmd::smuggle::Technique;
 use crate::cmd::smuggle::raw::{PipelineOutcome, RawOutcome};
 
@@ -14,9 +15,14 @@ pub struct Finding {
 
 pub fn emit(args: &Args, target: &str, findings: &[Finding]) {
     let verdict = if findings.iter().any(|f| f.verdict == "EXPLOITABLE") {
-        "SMUGGLING CONFIRMED"
+        Verdict::new(PROVEN, "SMUGGLING CONFIRMED")
+    } else if findings.iter().all(|f| f.verdict == "ERROR") {
+        Verdict::new(
+            INCONCLUSIVE,
+            "INCONCLUSIVE: every technique failed to get a response",
+        )
     } else {
-        "NO SMUGGLING DETECTED"
+        Verdict::new(COULD_NOT_REPRODUCE, "NO SMUGGLING DETECTED")
     };
     let results: Vec<serde_json::Value> = findings
         .iter()
@@ -34,7 +40,8 @@ pub fn emit(args: &Args, target: &str, findings: &[Finding]) {
         "probe": "smuggle",
         "target": target,
         "canary": args.canary_path,
-        "verdict": verdict,
+        "status": verdict.status,
+        "verdict": verdict.text,
         "techniques_probed": findings.len(),
         "exploitable_count": findings.iter().filter(|f| f.verdict == "EXPLOITABLE").count(),
         "results": results,
