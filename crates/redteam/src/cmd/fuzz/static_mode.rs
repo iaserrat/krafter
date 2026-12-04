@@ -80,7 +80,7 @@ async fn classify_payload(
     let matched = args
         .match_substr
         .as_ref()
-        .is_some_and(|m| matches(&outcome, &base, m.as_bytes()));
+        .is_some_and(|m| matches(&payload, &outcome, &base, m.as_bytes()));
     json!({
         "payload": payload, "status": outcome.status, "body_len": outcome.body_len,
         "latency_ms": outcome.latency_ms, "interesting": !reasons.is_empty(),
@@ -118,7 +118,7 @@ fn reasons(
         out.push("payload reflected in response".into());
     }
     if let Some(m) = args.match_substr.as_ref()
-        && matches(outcome, base, m.as_bytes())
+        && matches(payload, outcome, base, m.as_bytes())
     {
         out.push(format!("matched '{m}'"));
     }
@@ -139,10 +139,11 @@ fn reflected(payload: &str, outcome: &http::Outcome, base: &http::Outcome) -> bo
         && !contains(&base.body_raw, needle)
 }
 
-/// The marker is in the full response body and absent from the baseline's: a page
-/// that already carries it proves nothing.
-fn matches(outcome: &http::Outcome, base: &http::Outcome, needle: &[u8]) -> bool {
+/// The marker is in the response body, absent from the baseline's and from the payload:
+/// a page that already carries it, or merely echoes the payload, proves nothing.
+fn matches(payload: &str, outcome: &http::Outcome, base: &http::Outcome, needle: &[u8]) -> bool {
     outcome.error.is_none()
+        && !contains(payload.as_bytes(), needle)
         && contains(&outcome.body_raw, needle)
         && !contains(&base.body_raw, needle)
 }

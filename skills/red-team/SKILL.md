@@ -88,14 +88,14 @@ From the lowest privilege, combine CONFIRMED and likely findings into named kill
 
 ## Phase 3 — Prove it live
 
-Dynamic proof is mandatory when a local instance is reachable and there is a CONFIRMED critical/high, a complete chain, or a NEEDS-DYNAMIC finding. Pick the probe by class from `references/probes.md` and pass `--finding <id>` so the result lands in the ledger. Read-only probes run without asking; ask before the first mutating one. For destructive sinks, prove the sink is reached with `observe` instead of firing it.
+Dynamic proof is mandatory when a local instance is reachable and there is a CONFIRMED critical/high, a complete chain, or a NEEDS-DYNAMIC finding. Pick the probe by class from `references/probes.md` and pass `--finding <id>` so the result lands in the ledger. Read-only probes run without asking; ask before the first mutating one. Never fire a destructive sink; record it BLOCKED with `no-non-destructive-proof`.
 
 ```bash
 krafter red-team ledger                  # one row per finding and chain, with status and mechanism
-krafter red-team ledger check            # exits 2 while a critical/high or chain is NEEDS-DYNAMIC
+krafter red-team ledger check            # exits 2 while a critical/high or chain is still open
 ```
 
-Each row ends PROVEN, COULD-NOT-REPRODUCE (with why), or BLOCKED with a named reason: no local instance can run, the class has no non-destructive proof, or the user opted out. "Ran out of time" and "static evidence is enough" are not reasons; record a legitimate one with `krafter red-team ledger block <id> --reason '<why>'`. Do not write a verdict until `ledger check` passes.
+Each row ends PROVEN, COULD-NOT-REPRODUCE (with why), or BLOCKED with a named reason: no local instance can run, the class has no non-destructive proof, the class is manual-only, or the user opted out. Only the probe the class table names can close a row; `LIKELY` closes it only for classes whose ceiling is `LIKELY`, and `INCONCLUSIVE` never does (see Reading verdicts in `references/probes.md`). "Ran out of time" and "static evidence is enough" are not reasons; record a legitimate one with `krafter red-team ledger block <id> --reason '<why>'`. Do not write a verdict until `ledger check` passes.
 
 ## Phase 4 — Report
 

@@ -26,6 +26,7 @@ pub(super) fn handle(
         "/jwt-strict" => jwt(bearer.as_deref(), false),
         "/jwt-weak" => jwt(bearer.as_deref(), true),
         "/echo" => echo(query),
+        "/calc" => calc(query),
         "/cors" => cors(origin),
         "/secure" => secure(),
         "/admin" => Resp {
@@ -95,6 +96,22 @@ fn echo(query: Option<&str>) -> Resp {
     Resp {
         code: 200,
         body: "ok".into(),
+        headers: vec![ct("text/plain")],
+    }
+}
+
+// Stand-in for a template-evaluation bug: `expr={{A*B}}` renders the product,
+// anything else is echoed back.
+fn calc(query: Option<&str>) -> Resp {
+    let expr = query.and_then(|q| q.strip_prefix("expr=")).unwrap_or("");
+    let product = expr
+        .strip_prefix("{{")
+        .and_then(|e| e.strip_suffix("}}"))
+        .and_then(|e| e.split_once('*'))
+        .and_then(|(a, b)| a.parse::<i64>().ok()?.checked_mul(b.parse().ok()?));
+    Resp {
+        code: 200,
+        body: product.map_or_else(|| expr.to_string(), |p| p.to_string()),
         headers: vec![ct("text/plain")],
     }
 }

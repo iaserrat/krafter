@@ -327,9 +327,9 @@ Ceiling: the call graph is built from definition names across tracked files, not
 The proof gate is the tool's, not the skill's prose:
 
 - Global `--finding <id>` on every probe appends a row to `.krafter/redteam-ledger.json`: finding id, probe command, mechanism, verdict (`PROVEN`, `LIKELY`, `COULD-NOT-REPRODUCE`, `INCONCLUSIVE`), request/response excerpt, timestamp.
-- `ledger add <id> --class <class> --severity <sev> --status NEEDS-DYNAMIC` records a finding from the white-box phase.
-- `ledger block <id> --reason <text>` marks it BLOCKED; reasons outside the allowed set (no local instance, no non-destructive proof, user opted out) are refused.
-- `ledger check` exits 2 while any critical/high finding or chain is `NEEDS-DYNAMIC`, or is PROVEN only by a mechanism other than the probe the class table names.
+- `ledger add <id> --class <class> --severity <sev>` records a finding from the white-box phase as `NEEDS-DYNAMIC`; a probe status (`PROVEN` and the rest) is refused, because only a probe records one.
+- `ledger block <id> --reason <text>` marks it BLOCKED; reasons outside `no-local-instance`, `no-non-destructive-proof`, `user-opted-out`, `manual-only` are refused.
+- `ledger check` exits 2 while any critical/high row is open. A row closes when the probe its class names records `PROVEN` or `COULD-NOT-REPRODUCE`, or `LIKELY` where the class ceiling is `LIKELY`; a manual or unknown class closes only by `ledger block`.
 - `ledger --format md` prints the report table.
 
 ### 10.5 `--mutating`

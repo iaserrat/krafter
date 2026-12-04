@@ -9,6 +9,8 @@ fn headers_reports_missing_security_headers() {
     let issues = v["issues"].as_array().unwrap();
     assert!(!issues.is_empty(), "should report missing security headers");
     assert!(issues.iter().any(|i| i.as_str().unwrap() == "missing-hsts"));
+    // No cookie set: missing headers alone cannot prove insecure_cookie.
+    assert_eq!(v["status"], "LIKELY", "{v}");
 }
 
 #[test]
@@ -39,6 +41,7 @@ fn headers_sees_present_headers_and_insecure_cookie() {
         issues.iter().any(|i| i.contains("missing-secure")),
         "issues: {issues:?}"
     );
+    assert_eq!(v["status"], "PROVEN", "{v}");
 }
 
 // Transport failure must not be reported as a fully-vulnerable header posture.

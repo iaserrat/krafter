@@ -30,15 +30,14 @@ krafter red-team --base-url http://localhost:<port> \
 | Probe | Proves | Class |
 |---|---|---|
 | `recon [--docker]` | listening ports, HTTP fingerprints, containers | attack surface |
-| `up` | boots the repo's local instance and waits for health | attack surface |
 | `discover` | hidden or sensitive routes (admin, `.env`, `.git`, actuator), soft-404 filtered | misconfiguration (API8) |
 | `params --url <path>` | undocumented parameters the server reacts to | hidden inputs |
-| `headers --url <target>` | cookie flags, HSTS, CSP, XFO, server disclosure | misconfiguration (API8) |
+| `headers --url <target>` | a cookie without Secure, HttpOnly or SameSite (PROVEN); missing HSTS, CSP, XFO or server disclosure alone is LIKELY | insecure cookie |
 | `cors --url <endpoint> [--preflight]` | origin reflection, `null` origin, wildcard with credentials | misconfiguration, data exposure |
 | `sweep --url <path with {id}> --range 1-500 --compare b` | actor A reads what B owns and `anon` cannot; harvests leaked field names | BOLA/IDOR (API1), data exposure (API3) |
 | `bopla --url <write> --read-url <read> --field is_admin=true` | a privileged field accepted and persisted | mass assignment (API3) |
 | `matrix --url <path> --methods GET,POST,DELETE --profiles b` | a verb a lesser actor can call | function-level authz (API5) |
-| `callback --port 9099` | a blind SSRF or injection, by capturing the call home | SSRF (API7) |
+| `callback --port 9099 [--canary rtk-canary]` | a blind SSRF or injection: PROVEN only when a captured request carries the canary in its path or query | SSRF (API7) |
 | `fuzz --mutate --url '/s?q={FUZZ}' [--channel url\|body\|header\|multipart]` | coverage-guided mutation fuzzing, triaged and minimized anomalies | injection, logic |
 | `race --url <path> --count 30` | TOCTOU or double-spend from simultaneous requests | business flow (API6) |
 | `timing --a-value valid --b-value invalid` | account enumeration, non-constant-time compare | broken auth (API2) |
@@ -76,6 +75,17 @@ Read-only, run without asking against a confirmed-local target: `recon`, `discov
 Mutating, refused by the CLI unless `--mutating` is passed: `bopla`, `race`, `fuzz --mutate`, `smuggle`, `matrix` with POST/PUT/PATCH/DELETE. Ask the user before the first one, naming the exact command and the finding it proves. Seeded test accounts only.
 
 ## Reading verdicts
+
+Every probe emits `status`, decided by its own oracle; the ledger reads that field and nothing else, and a missing or unknown one is `INCONCLUSIVE`.
+
+| Status | Meaning | Closes a critical/high row |
+|---|---|---|
+| `PROVEN` | the oracle saw the exploit's effect | yes, by the class's probe |
+| `COULD-NOT-REPRODUCE` | the target answered and the attack failed | yes, by the class's probe; say why in the report |
+| `LIKELY` | a signal the probe cannot turn into proof | only where the class's ceiling is `LIKELY` (`discover`, `race`, `timing`) |
+| `INCONCLUSIVE` | the target never answered usefully (down, errors, WAF) | no |
+
+A class with no probe (`weak_tls`, `hardcoded_secret`, `host_header`, ...) closes only with `ledger block <id> --reason manual-only` after the manual step `plan` prints.
 
 - Read the verdict, not the status counts. `INCONCLUSIVE` with `blocked_responses` means a WAF or rate limiter corrupted the run: lower `--concurrency` and rerun; it does not mean "no IDOR".
 - A fail-open finding (access granted on an ownerless record) shows as `LIKELY`: actor A gets 200 while a legitimate non-owner gets 403 and `anon` 401. That contrast is the proof.

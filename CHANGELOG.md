@@ -15,6 +15,16 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`krafter red-team ledger`**: the ledger reads each probe's `status` field
+  instead of matching verdict prose; a missing status is `INCONCLUSIVE`. A
+  critical/high row closes only when its class's own probe records `PROVEN` or
+  `COULD-NOT-REPRODUCE` (or `LIKELY` where that is the class ceiling); manual
+  classes close with the new block reason `manual-only`. `ledger add` refuses a
+  probe status.
+- **`krafter red-team headers`**: `PROVEN` requires a cookie missing a flag;
+  missing security headers alone are `LIKELY`.
+- **`krafter red-team callback`**: records `PROVEN` only for a request carrying
+  `--canary` (default `rtk-canary`).
 - **`krafter red-team scan`**: function scope, statement extent and assignments
   come from tree-sitter; a `path.basename`-sanitized copy is no longer reported.
 
@@ -22,7 +32,12 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **`krafter red-team`**: `--dry-run` no longer requires `--mutating`;
   `$KRAFTER_HOME/redteam.toml` is read as the documented config fallback; fuzz
-  state is no longer saved empty on a serialization error.
+  state is no longer saved empty on a serialization error. Probes no longer
+  report safety from transport errors: `sweep` counted them as denials, `jwt`
+  cleared a target whose control token was never rejected, `smuggle` reported no
+  smuggling when every technique errored, `bopla` cleared a field on a failed
+  read or a value already present, and `fuzz --match-substr` searched only a
+  240-character snippet without subtracting the baseline.
 
 ## [0.3.0] - 2026-11-19
 

@@ -155,7 +155,7 @@ pub const TABLE: &[Class] = &[
     },
     Class {
         name: "insecure_cookie",
-        aliases: &["headers", "misconfiguration"],
+        aliases: &["headers"],
         probe: "headers",
         ceiling: PROVEN,
         command: "headers --url '$BASE/'",
@@ -313,4 +313,20 @@ pub fn lookup(name: &str) -> Option<&'static Class> {
     TABLE
         .iter()
         .find(|c| c.name == name || c.aliases.contains(&name.as_str()))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn every_probe_in_the_table_is_documented() {
+        let doc = include_str!("../../../../skills/red-team/references/probes.md");
+        for class in super::TABLE.iter().filter(|c| c.probe != super::MANUAL) {
+            let row = format!("| `{}", class.probe);
+            assert!(
+                doc.contains(&row),
+                "probes.md has no row for `{}`",
+                class.probe
+            );
+        }
+    }
 }

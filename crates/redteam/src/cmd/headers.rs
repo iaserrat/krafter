@@ -2,7 +2,7 @@
 //! inspects security headers (HSTS, CSP, XFO, X-CTO), cookie flags
 //! (Secure, HttpOnly, SameSite), and Server disclosure.
 
-use crate::cmd::ledger::row::{COULD_NOT_REPRODUCE, INCONCLUSIVE, PROVEN, Verdict};
+use crate::cmd::ledger::row::{COULD_NOT_REPRODUCE, INCONCLUSIVE, LIKELY, PROVEN, Verdict};
 use crate::config::Ctx;
 use crate::{cmd, http, util};
 use std::collections::BTreeMap;
@@ -123,10 +123,17 @@ fn emit(report: &HeaderReport) {
         }));
         return;
     }
-    let verdict = if report.issues.is_empty() {
-        Verdict::new(COULD_NOT_REPRODUCE, "HEADERS SAFE")
+    // PROVEN only for what the ledger class (insecure_cookie) claims: a flagless cookie.
+    let weak_cookie = report
+        .set_cookie
+        .iter()
+        .any(|c| !c.secure || !c.http_only || c.same_site.is_none());
+    let verdict = if weak_cookie {
+        Verdict::new(PROVEN, "INSECURE COOKIE")
+    } else if !report.issues.is_empty() {
+        Verdict::new(LIKELY, "HEADER ISSUES FOUND")
     } else {
-        Verdict::new(PROVEN, "HEADER ISSUES FOUND")
+        Verdict::new(COULD_NOT_REPRODUCE, "HEADERS SAFE")
     };
     let cookies: Vec<serde_json::Value> = report
         .set_cookie
