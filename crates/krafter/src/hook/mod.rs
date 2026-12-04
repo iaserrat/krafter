@@ -35,8 +35,8 @@ pub fn run(args: Args) -> Result<()> {
         Event::SessionStart => session_start(),
         Event::UserPrompt => user_prompt(&input),
         Event::PostEdit => post_edit(&input),
-        Event::PostCommit => post_commit(),
-        Event::PrePush => pre_push(),
+        Event::PostCommit => post_commit(&input),
+        Event::PrePush => pre_push(&input),
         Event::Stop => stop(&input),
     };
     match result {

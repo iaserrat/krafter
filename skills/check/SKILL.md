@@ -1,8 +1,6 @@
 ---
 name: check
-description: "One pre-merge verdict for a change, branch or PR. Runs all three krafter measurements at once (complexity regressions, breaking public-API changes, new attack surface), verifies the candidates in parallel, and answers merge, merge with follow-ups, or fix first, with each reason backed by a measurement at file:line. Points to the full quality, contract or red-team review where a signal needs depth. It reports and does not edit code."
-when_to_use: "Use when the user asks whether a change, branch or PR is ready to merge, ship or release; asks to check their changes before committing, pushing or opening a PR; asks for a pre-merge, pre-push or final check; or asks what is wrong with their branch without naming quality, API compatibility or security. Also use when a krafter commit or push hook reports problems and the user wants the full picture."
-argument-hint: "[base ref | pr:<number>]"
+description: "One pre-merge verdict for a change, branch or PR. Runs all three krafter measurements at once (complexity regressions, breaking public-API changes, new attack surface), verifies the candidates in parallel, and answers merge, merge with follow-ups, or fix first, with each reason backed by a measurement at file:line. Points to the full quality, contract or red-team review where a signal needs depth. It reports and does not edit code. Use when the user asks whether a change, branch or PR is ready to merge, ship or release; asks to check their changes before committing, pushing or opening a PR; asks for a pre-merge, pre-push or final check; or asks what is wrong with their branch without naming quality, API compatibility or security. Also use when a krafter commit or push hook reports problems and the user wants the full picture."
 allowed-tools: Bash(krafter *) Bash(git *)
 ---
 
@@ -20,6 +18,8 @@ allowed-tools: Bash(krafter *) Bash(git *)
 ## 1. Measure
 
 The block above comes from `krafter scope`. If it says the binary is not built, run `krafter --version` with a 10-minute timeout, then `krafter scope check`.
+
+If the block above shows the command instead of its output (Codex and pi do not run it), run `krafter scope check` yourself, with the user's base ref or `pr:<number>` as its argument. Where `krafter` is not on `PATH`, call `~/.krafter/bin/krafter`.
 
 ```bash
 krafter check --scope <scope>

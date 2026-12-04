@@ -1,23 +1,21 @@
-```
-    ██   ██ ██████   █████  ███████ ████████ ███████ ██████
-    ██  ██  ██   ██ ██   ██ ██         ██    ██      ██   ██
-    █████   ██████  ███████ █████      ██    █████   ██████
-    ██  ██  ██   ██ ██   ██ ██         ██    ██      ██   ██
-    ██   ██ ██   ██ ██   ██ ██         ██    ███████ ██   ██
+<div align="center">
+<pre>
+█ █ █▀▄ █▀█ █▀▀ ▀█▀ █▀▀ █▀▄
+█▀▄ █▀▄ █▀█ █▀▀  █  █▀▀ █▀▄
+▀ ▀ ▀ ▀ ▀ ▀ ▀    ▀  ▀▀▀ ▀ ▀
+</pre>
+</div>
 
-             no measurement, no finding
-```
+<p align="center"><b>No measurement, no finding.</b></p>
 
-# krafter
-
-**A growing family of evidence-driven reviewers for the diff on your branch — each
-one grounds every finding in a real measurement at a real `file:line`, never an
-opinion.**
-
-krafter is a [Claude Code](https://claude.com/claude-code) plugin. Most review
+krafter is a plugin for [Claude Code](https://claude.com/claude-code), Codex and pi. Most review
 tooling hands you opinions; krafter hands you measurements. Each skill runs a
 bundled Rust tool against your branch and grounds every finding in a real number
 at a real `file:line`. If it can't measure it, it doesn't report it.
+
+krafter is part of [Anomic](https://anomic.dev).
+
+---
 
 ## Philosophy
 
@@ -90,17 +88,45 @@ unmeasured). It reports, never fixes.
 
 ## Install
 
-krafter is its own marketplace. Add it, then install:
+Run one installer on macOS, Linux, or WSL:
+
+```sh
+curl -fsSL https://anomic.dev/krafter | sh
+```
+
+It detects Claude Code, Codex and pi on your `PATH`, asks which to install for, and uses each agent's own plugin installer to download the source. It builds the Rust binary synchronously, checks that `krafter --version` matches the plugin, and writes a `krafter` shim to `~/.krafter/bin`. If that directory is not on your `PATH`, it prints the line to add; it never edits shell rc files. Rerun it to update.
+
+For unattended installation, name the agents explicitly:
+
+```sh
+curl -fsSL https://anomic.dev/krafter | sh -s -- codex claude
+```
+
+To inspect the script before running it:
+
+```sh
+curl -fsSL https://anomic.dev/krafter -o install.sh
+sh install.sh
+```
+
+You need an agent CLI, Git, Rust ([rustup](https://rustup.rs)) and a C compiler. The first build takes a few minutes.
+
+Hosts differ in which hooks run:
+
+- Claude Code runs every hook.
+- Codex runs the skills and the session, prompt, push, commit and stop hooks. The after-edit hook is not expected to run: Codex edits through `apply_patch`, which its `Edit|Write|MultiEdit` matcher does not name.
+- pi runs every hook through a small extension.
+
+### Claude Code marketplace
+
+To install in Claude Code only, add krafter as a marketplace:
 
 ```
 /plugin marketplace add iaserrat/krafter
 /plugin install krafter@krafter
 ```
 
-The plugin puts a `krafter` command on Claude's PATH. No prebuilt binary is
-shipped: the first skill run builds it from source into `~/.krafter`, which
-needs the Rust toolchain ([rustup](https://rustup.rs)) and a C compiler, and
-takes a few minutes once.
+The plugin puts a `krafter` command on Claude's PATH. No prebuilt binary is shipped: the first skill run builds it from source into `~/.krafter`, which needs the Rust toolchain and a C compiler, and takes a few minutes once.
 
 ## Usage
 
@@ -138,13 +164,17 @@ limit past which each command reports "unmeasured" instead of guessing.
 
 ```
 krafter/
-├── .claude-plugin/              plugin manifest (with hook_mode and open_report options) and marketplace
+├── .claude-plugin/              Claude Code manifest (with hook_mode and open_report options) and marketplace
+├── .codex-plugin/               Codex manifest; Codex reads the same skills and hooks/hooks.json
+├── package.json, pi/            pi package and the extension that sends pi's events to `krafter hook`
+├── install.sh                   the installer behind `curl -fsSL https://anomic.dev/krafter | sh`
 ├── bin/krafter                  launcher on Claude's PATH; builds the binary, never blocks a hook
 ├── hooks/hooks.json             session start, prompt routing, post-edit, commit, push and stop hooks
 ├── skills/                      check, quality, contract, red-team (each with references/)
 ├── agents/                      quality-verifier, contract-verifier, attack-hypothesizer, taint-tracer
 ├── evals/                       trigger sets and `claude plugin eval` cases
 ├── CLI-CAPABILITIES.md          the CLI contract: measurements, output shapes, limits
+├── docs/index.html              the project page
 ├── crates/                      the Rust workspace behind `krafter`
 ├── CHANGELOG.md
 └── LICENSE

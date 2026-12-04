@@ -1,0 +1,19 @@
+{
+  "name": "krafter",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Evidence-driven branch reviewers for code quality, API compatibility and security.",
+  "license": "MIT",
+  "keywords": [
+    "pi-package"
+  ],
+  "type": "module",
+  "pi": {
+    "extensions": [
+      "./pi/index.ts"
+    ],
+    "skills": [
+      "./skills"
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "krafter",
+  "version": "0.3.0",
+  "description": "Evidence-driven reviewers for the changes on your branch: complexity regressions, breaking API changes and exploitable security holes, each finding backed by a measurement or a live proof at file:line. Hooks report problems as you edit, commit and push.",
+  "author": {
+    "name": "Ismael Serratos"
+  },
+  "homepage": "https://github.com/iaserrat/krafter",
+  "repository": "https://github.com/iaserrat/krafter",
+  "license": "MIT",
+  "keywords": [
+    "code-review",
+    "complexity",
+    "breaking-changes",
+    "semver",
+    "security",
+    "red-team",
+    "pre-merge"
+  ],
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "krafter",
+    "shortDescription": "Measured pre-merge reviews: complexity, breaking changes, security",
+    "longDescription": "Reviewers for the changes on your branch: complexity regressions, breaking API changes and exploitable security holes, each finding backed by a measurement or a live proof at file:line.",
+    "developerName": "Ismael Serratos",
+    "category": "Coding",
+    "websiteURL": "https://github.com/iaserrat/krafter"
+  }
+}

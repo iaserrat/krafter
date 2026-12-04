@@ -1,8 +1,6 @@
 ---
 name: quality
-description: "Measures what a change did to code complexity, duplication and co-change coupling with the bundled krafter CLI, ranks the outliers against the repository's own distribution, and verifies each one by reading the code. Works on uncommitted work, a branch, a commit range or a pull request. Every finding cites a measurement at file:line; it reports and does not edit code."
-when_to_use: "Use when the user asks whether a change, branch or PR made the code worse, more complex or harder to maintain; what got more complex; where the risky or tangled code is; whether something was copy-pasted or duplicated; whether a file that usually changes with another was forgotten; or wants a quality gate or reproducible maintainability numbers for a diff. Also use when a krafter hook reports a complexity regression, duplication or a missed co-change. For interface or abstraction design questions use software-design instead; for a combined pre-merge verdict use krafter:check."
-argument-hint: "[base ref | pr:<number> | paths]"
+description: "Measures what a change did to code complexity, duplication and co-change coupling with the bundled krafter CLI, ranks the outliers against the repository's own distribution, and verifies each one by reading the code. Works on uncommitted work, a branch, a commit range or a pull request. Every finding cites a measurement at file:line; it reports and does not edit code. Use when the user asks whether a change, branch or PR made the code worse, more complex or harder to maintain; what got more complex; where the risky or tangled code is; whether something was copy-pasted or duplicated; whether a file that usually changes with another was forgotten; or wants a quality gate or reproducible maintainability numbers for a diff. Also use when a krafter hook reports a complexity regression, duplication or a missed co-change. For interface or abstraction design questions use software-design instead; for a combined pre-merge verdict use krafter:check."
 allowed-tools: Bash(krafter *) Bash(git *)
 ---
 
@@ -37,6 +35,8 @@ allowed-tools: Bash(krafter *) Bash(git *)
 ## 1. Scope
 
 The block above comes from `krafter scope`: repository, branch, base, scope mode, changed files, and which files `krafter quality` can measure. If it says the binary is not built, run `krafter --version` with a 10-minute timeout and then `krafter scope quality`.
+
+If the block above shows the command instead of its output (Codex and pi do not run it), run `krafter scope quality` yourself, with the user's base ref or `pr:<number>` as its argument. Where `krafter` is not on `PATH`, call `~/.krafter/bin/krafter`.
 
 If no changed file is measurable, say so and stop. Use the scope's `--scope` value in every command below.
 

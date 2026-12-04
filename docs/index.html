@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>krafter</title>
+<meta name="description" content="A plugin for Claude Code, Codex and pi: evidence-driven reviewers for the changes on a branch. Every finding cites a measurement or a live proof at file:line.">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #121212;
+  --ink: #d4d4d4;
+  --bright: #f0f0f0;
+  --dim: #8e8e8e;
+  --rule: #3a3a3a;
+  --row: #262626;
+  --code: #1a1a1a;
+  --red: #ff6b55;
+  --green: #7cc28a;
+  --sans: -apple-system, system-ui, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--ink); font: 400 1rem/1.65 var(--sans); -webkit-font-smoothing: antialiased; }
+main { max-width: 42rem; margin: 0 auto; padding: 4.5rem 1rem 6rem; }
+a { color: var(--bright); text-decoration-color: var(--rule); text-underline-offset: .2em; }
+a:hover { text-decoration-color: var(--bright); }
+:focus-visible { outline: 1px solid var(--bright); outline-offset: 3px; }
+code, pre { font-family: var(--mono); font-size: .8rem; }
+
+header { margin-bottom: 3.25rem; }
+h1 { color: #fff; font-size: 1.5rem; font-weight: 600; letter-spacing: -.035em; line-height: 1.2; }
+.label { color: var(--dim); font-size: .8rem; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; }
+header .label { margin: .6rem 0 1rem; }
+header p:last-child { max-width: 34rem; }
+
+section { border-top: 1px solid var(--rule); margin-top: 2.75rem; padding-top: 2.75rem; }
+section > .label { margin-bottom: 1.25rem; }
+section > p + p { margin-top: 1rem; }
+
+.rows { list-style: none; }
+.rows li { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0 1rem; padding: .55rem 0; }
+.rows li + li { border-top: 1px solid var(--row); }
+.rows .k { color: var(--dim); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; padding-top: .15rem; }
+.rows .k code { font-size: .78rem; letter-spacing: 0; text-transform: none; }
+@media (max-width: 34rem) { .rows li { grid-template-columns: 1fr; } }
+
+pre { background: var(--code); border: 1px solid var(--row); border-radius: 6px; padding: .9rem 1rem; overflow-x: auto; line-height: 1.75; color: var(--ink); }
+.rows pre { margin-top: .1rem; }
+.p, .d { color: var(--dim); user-select: none; }
+.d { user-select: auto; }
+.g { color: var(--green); }
+.r { color: var(--red); }
+.example { margin: 1.25rem 0; }
+.note { color: var(--dim); font-size: .9rem; margin-top: 1rem; }
+
+footer { border-top: 1px solid var(--rule); margin-top: 2.75rem; padding-top: 2.75rem; color: var(--dim); font-size: .9rem; }
+footer p + p { margin-top: .75rem; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>krafter</h1>
+  <p class="label">A plugin for coding agents</p>
+  <p>Reviews the changes on your branch for complexity regressions, breaking API changes and exploitable security holes. Every finding cites a measurement or a live proof at a file and line.</p>
+</header>
+
+<section>
+  <h2 class="label">What it does</h2>
+  <p>Hooks report problems while the agent edits, commits and pushes, and can refuse a push or a pull request until they are fixed or accepted. Each report names the file and line and points to the skill that reviews it in full.</p>
+  <pre class="example"><span class="d">● Update(src/lib.rs)</span>
+<span class="r">-</span> pub fn reset(&amp;mut self) { self.items.clear(); }
+
+<span class="r">krafter</span> <span class="d">post-edit</span>
+- src/lib.rs:5 <span class="r">removed</span> public fn reset (REMOVED).
+<span class="d">Keep it with a deprecation, or accept the break with `krafter accept c-1a2b3c4d5e`. /krafter:contract for the full review.</span></pre>
+  <p>The agent keeps the function with a deprecation, or accepts the break with a reason.</p>
+</section>
+
+<section>
+  <h2 class="label">Install</h2>
+  <p>One installer for Claude Code, Codex and pi. Choose the agents it finds; it builds the binary and checks that it runs before you start a session.</p>
+  <pre class="example"><span class="p">$ </span>curl -fsSL https://anomic.dev/krafter | sh</pre>
+  <p class="note">macOS, Linux or WSL. Needs an agent CLI, Git, <a href="https://rustup.rs">Rust</a> and a C compiler. The first build takes a few minutes. Rerun to update.</p>
+  <p class="note"><a href="https://github.com/iaserrat/krafter/blob/main/install.sh">Inspect the installer</a> · <a href="https://github.com/iaserrat/krafter#install">Installation details</a></p>
+</section>
+
+<section>
+  <h2 class="label">Skills</h2>
+  <ul class="rows">
+    <li><span class="k">Check</span><span>One pre-merge verdict: merge, merge with follow-ups, or fix first.</span></li>
+    <li><span class="k">Quality</span><span>Complexity regressions and duplication, ranked by how often the code changes.</span></li>
+    <li><span class="k">Contract</span><span>Breaking public-API changes and the semver bump they need.</span></li>
+    <li><span class="k">Red-team</span><span>Exploitable security holes, proven live against a local instance.</span></li>
+  </ul>
+  <p class="note">Call one by name, like <code>/krafter:contract</code>, or just ask.</p>
+</section>
+
+<section>
+  <h2 class="label">Coverage</h2>
+  <ul class="rows">
+    <li><span class="k">Quality</span><span>Rust, TypeScript, JavaScript, Python</span></li>
+    <li><span class="k">Contract</span><span>Rust, TypeScript, JavaScript, Python, Go</span></li>
+    <li><span class="k">Red-team</span><span>Rust, TypeScript, JavaScript, Python, Go, PHP. Local-only by default.</span></li>
+    <li><span class="k">Hosts</span><span>Claude Code, Codex, pi</span></li>
+  </ul>
+  <p class="note">On Codex the after-edit hook is not expected to run, because Codex edits through <code>apply_patch</code>.</p>
+</section>
+
+<footer>
+  <p><a href="https://github.com/iaserrat/krafter">GitHub</a> · MIT · <a href="https://ismael.co">Ismael Serratos</a></p>
+</footer>
+
+</main>
+</body>
+</html>

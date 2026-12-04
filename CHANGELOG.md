@@ -6,6 +6,20 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Codex and pi**: `.codex-plugin/plugin.json` and a pi package (`package.json`,
+  `pi/index.ts`) load the same skills and hooks. Skills say how to run
+  `krafter scope` on hosts that do not run the `!` line.
+- **`install.sh`**: `curl -fsSL https://anomic.dev/krafter | sh` installs or
+  updates krafter for Claude Code, Codex and pi, builds the binary once, checks
+  its version, and writes a `krafter` shim to `~/.krafter/bin`.
+- **Release**: one version in `crates/krafter/Cargo.toml`, the three plugin
+  manifests and the changelog, enforced by a test; `.claude/skills/release`
+  bumps them together. CI runs the checks, shellcheck, the Agent Skills
+  validator, the pi extension load and plugin validation.
+- **Docs**: `docs/index.html`, the project page.
+
 ### Removed
 
 - **`krafter red-team`**: `traverse`, `ssti`, `hostheader`, `identities`, `up`
@@ -15,6 +29,13 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Hooks**: `pre-push` and `post-commit` read the Bash command and act only on
+  `git push`, `gh pr create` or `git … commit`, so hosts without hooks.json `if`
+  filters do not run a check on every shell command.
+- **Skills**: `when_to_use` is merged into `description` and `argument-hint`
+  is dropped, so the skills pass the Agent Skills specification and Codex and pi
+  see the trigger text.
+- **`krafter --version`** reports the crate version instead of `dev`.
 - **`krafter red-team ledger`**: the ledger reads each probe's `status` field
   instead of matching verdict prose; a missing status is `INCONCLUSIVE`. A
   critical/high row closes only when its class's own probe records `PROVEN` or

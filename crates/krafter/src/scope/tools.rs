@@ -75,7 +75,7 @@ pub(super) fn unmeasured_line(unmeasured: &[&String], total: usize) -> String {
 }
 
 pub(super) fn version_string() -> String {
-    option_env!("KRAFTER_VERSION").unwrap_or("dev").to_string()
+    env!("CARGO_PKG_VERSION").to_string()
 }
 
 pub(super) fn cache_state(ctx: &repo::Ctx) -> &'static str {

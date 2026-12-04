@@ -6,7 +6,36 @@ use crate::check;
 use anyhow::Result;
 use serde_json::{Value, json};
 
-pub(super) fn pre_push() -> Result<Option<Value>> {
+// Claude Code filters these hooks with `if`; Codex and pi do not, so the binary
+// checks the Bash command itself. No command (a manual run) keeps the old behaviour.
+const PUSH_COMMANDS: &[&str] = &["git push", "gh pr create"];
+const COMMIT_PREFIX: &str = "git";
+const COMMIT_WORD: &str = "commit";
+const SEPARATORS: &[char] = &['&', ';', '|', '\n'];
+
+fn segments(input: &Value) -> Option<Vec<&str>> {
+    let command = input["tool_input"]["command"].as_str()?;
+    Some(command.split(SEPARATORS).map(str::trim).collect())
+}
+
+fn is_push(input: &Value) -> bool {
+    segments(input).is_none_or(|s| {
+        s.iter()
+            .any(|c| PUSH_COMMANDS.iter().any(|p| c.starts_with(p)))
+    })
+}
+
+fn is_commit(input: &Value) -> bool {
+    segments(input).is_none_or(|s| {
+        s.iter()
+            .any(|c| c.starts_with(COMMIT_PREFIX) && c.contains(COMMIT_WORD))
+    })
+}
+
+pub(super) fn pre_push(input: &Value) -> Result<Option<Value>> {
+    if !is_push(input) {
+        return Ok(None);
+    }
     let Some(ctx) = repo_ctx() else {
         return Ok(None);
     };
@@ -38,8 +67,8 @@ pub(super) fn pre_push() -> Result<Option<Value>> {
     )))
 }
 
-pub(super) fn post_commit() -> Result<Option<Value>> {
-    if mode() == "off" {
+pub(super) fn post_commit(input: &Value) -> Result<Option<Value>> {
+    if mode() == "off" || !is_commit(input) {
         return Ok(None);
     }
     let Some(ctx) = repo_ctx() else {

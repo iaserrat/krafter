@@ -1,8 +1,6 @@
 ---
 name: red-team
-description: "Offensive security assessment of a change, branch or PR, as the attacker. Maps the attack surface the change adds, hypothesizes attacks before reading the defenses, confirms each by tracing input from entry to sink, chains findings into kill chains to the crown jewels, and proves the worst ones live against a local instance with the bundled krafter red-team probes. Produces an exploit-first report with a proof ledger, fixes and lessons; it does not patch code."
-when_to_use: "Use when the user asks to red-team, attack, pen-test, threat-model or security-review a branch, PR or change; asks whether it is secure or exploitable, what an attacker could do, or to find the security holes; or the change adds routes, endpoints, auth, permissions, webhooks, file uploads, raw queries, outbound fetches or payment flows. Also use when a krafter hook reports new attack surface. Only for code and local instances the user is authorized to test."
-argument-hint: "[base ref | pr:<number>]"
+description: "Offensive security assessment of a change, branch or PR, as the attacker. Maps the attack surface the change adds, hypothesizes attacks before reading the defenses, confirms each by tracing input from entry to sink, chains findings into kill chains to the crown jewels, and proves the worst ones live against a local instance with the bundled krafter red-team probes. Produces an exploit-first report with a proof ledger, fixes and lessons; it does not patch code. Use when the user asks to red-team, attack, pen-test, threat-model or security-review a branch, PR or change; asks whether it is secure or exploitable, what an attacker could do, or to find the security holes; or the change adds routes, endpoints, auth, permissions, webhooks, file uploads, raw queries, outbound fetches or payment flows. Also use when a krafter hook reports new attack surface. Only for code and local instances the user is authorized to test."
 allowed-tools: Bash(krafter *) Bash(git *)
 ---
 
@@ -43,6 +41,8 @@ You are the adversary. You have the source, an ordinary user account and time. A
 ## Phase 0 — Recon
 
 The block above comes from `krafter scope`. If it says the binary is not built, run `krafter --version` with a 10-minute timeout, then `krafter scope red-team`.
+
+If the block above shows the command instead of its output (Codex and pi do not run it), run `krafter scope red-team` yourself, with the user's base ref or `pr:<number>` as its argument. Where `krafter` is not on `PATH`, call `~/.krafter/bin/krafter`.
 
 ```bash
 krafter red-team --scope <scope> triage      # routes, guards, sinks, changed surface

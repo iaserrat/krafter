@@ -1,7 +1,8 @@
 [package]
 name = "krafter"
 description = "One binary for the krafter skills: quality, contract and red-team toolkits"
-version.workspace = true
+# The release version: the plugin manifests and bin/krafter follow it.
+version = "0.3.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -202,3 +203,11 @@ path = "tests/cli/report.rs"
 [[test]]
 name = "cli_diff"
 path = "tests/cli/diff.rs"
+
+[[test]]
+name = "plugin"
+path = "tests/plugin.rs"
+
+[[test]]
+name = "installer"
+path = "tests/installer.rs"

@@ -23,11 +23,6 @@
       "type": "string",
       "title": "Hooks",
       "description": "off: no hooks. context: tell Claude about regressions, breaking changes and new attack surface as it edits, commits and pushes. block: also refuse a push or PR, and the end of a turn, while unaccepted findings remain.",
-      "options": [
-        "off",
-        "context",
-        "block"
-      ],
       "default": "context"
     },
     "open_report": {

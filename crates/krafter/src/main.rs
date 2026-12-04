@@ -13,8 +13,7 @@ mod scope;
 #[derive(Parser)]
 #[command(
     name = "krafter",
-    // The plugin version bin/krafter builds from; "dev" for a plain cargo build.
-    version = option_env!("KRAFTER_VERSION").unwrap_or("dev"),
+    version,
     about = "Deterministic toolkits for the krafter skills"
 )]
 struct Cli {

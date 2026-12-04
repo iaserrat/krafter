@@ -4,7 +4,7 @@
 # Claude Code puts this plugin's bin/ on the Bash tool's PATH. The binary is
 # built from this plugin's source into $KRAFTER_HOME/<version> (default
 # ~/.krafter), never into the plugin directory. The version is the one in
-# .claude-plugin/plugin.json. KRAFTER_BIN overrides the binary; a source checkout
+# crates/krafter/Cargo.toml. KRAFTER_BIN overrides the binary; a source checkout
 # with a release build uses target/release/krafter.
 #
 # Hooks and `krafter scope` never wait for a build: `krafter hook session-start`
@@ -14,7 +14,7 @@ set -eu
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 home="${KRAFTER_HOME:-$HOME/.krafter}"
-version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$root/.claude-plugin/plugin.json" | head -n 1)
+version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$root/crates/krafter/Cargo.toml" | head -n 1)
 bin="$home/$version/bin/krafter"
 lock="$home/build.lock"
 log="$home/build.log"
@@ -46,7 +46,7 @@ build() {
   mkdir "$lock" 2>/dev/null || return 1
   echo "$$" >"$lock/pid"
   trap 'rm -rf "$lock"' EXIT INT TERM
-  KRAFTER_VERSION="$version" cargo install --locked --force --path "$root/crates/krafter" \
+  cargo install --locked --force --path "$root/crates/krafter" \
     --root "$home/$version" --target-dir "$home/target" >"$log" 2>&1
 }
 

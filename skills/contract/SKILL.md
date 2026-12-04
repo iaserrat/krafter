@@ -1,8 +1,6 @@
 ---
 name: contract
-description: "Diffs the public contract of a change against its base with the bundled krafter CLI: public functions, methods, types, fields, variants, constants, re-exports and wire schemas in Rust, TypeScript/JavaScript, Python and Go. Classifies each change (removed, renamed, parameter added, type narrowed, visibility reduced, added), finds the real callers, and makes one semver call checked against the version bump. Every finding cites a before → after signature at file:line; it reports and does not edit code."
-when_to_use: "Use when the user asks whether a change, branch or PR breaks the public API, callers or downstream users; is backward compatible; needs a major, minor or patch bump; removed, renamed or changed exported functions, types, fields, endpoints or schema; or asks what semver version to release. Also use before cutting a release, when a krafter hook reports a breaking change, or when setting up a breaking-change CI gate. For a combined pre-merge verdict use krafter:check."
-argument-hint: "[base ref | pr:<number> | tag]"
+description: "Diffs the public contract of a change against its base with the bundled krafter CLI: public functions, methods, types, fields, variants, constants, re-exports and wire schemas in Rust, TypeScript/JavaScript, Python and Go. Classifies each change (removed, renamed, parameter added, type narrowed, visibility reduced, added), finds the real callers, and makes one semver call checked against the version bump. Every finding cites a before → after signature at file:line; it reports and does not edit code. Use when the user asks whether a change, branch or PR breaks the public API, callers or downstream users; is backward compatible; needs a major, minor or patch bump; removed, renamed or changed exported functions, types, fields, endpoints or schema; or asks what semver version to release. Also use before cutting a release, when a krafter hook reports a breaking change, or when setting up a breaking-change CI gate. For a combined pre-merge verdict use krafter:check."
 allowed-tools: Bash(krafter *) Bash(git *)
 ---
 
@@ -37,6 +35,8 @@ allowed-tools: Bash(krafter *) Bash(git *)
 ## 1. Scope
 
 The block above comes from `krafter scope`. It names the package kind (`library`, `service`, `application`), the package entry points, the declared version at base and head, and which changed files `krafter contract` can read. If it says the binary is not built, run `krafter --version` with a 10-minute timeout and then `krafter scope contract`.
+
+If the block above shows the command instead of its output (Codex and pi do not run it), run `krafter scope contract` yourself, with the user's base ref or `pr:<number>` as its argument. Where `krafter` is not on `PATH`, call `~/.krafter/bin/krafter`.
 
 State in one line what counts as public here: every exported symbol of a published library, only the wire API of a service, or nothing binding in an application. This frames every severity.
 
