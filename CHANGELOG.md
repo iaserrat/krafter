@@ -70,7 +70,10 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   read or a value already present, and `fuzz --match-substr` searched only a
   240-character snippet without subtracting the baseline. `discover` retries a
   path that got no response once, lists any still unanswered under `unreached`,
-  and reports INCONCLUSIVE instead of a clean result.
+  and reports INCONCLUSIVE instead of a clean result. `scan`'s SQL rules no
+  longer fire on gin `c.Query(k)` or a non-database `.execute(x)`: Go
+  `Query`/`Exec` and JS `.execute` need a database-like receiver (`db`, `conn`,
+  `pool`, `tx`, ...).
 
 ## [0.3.0] - 2026-11-19
 

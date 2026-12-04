@@ -23,3 +23,9 @@ func f(w http.ResponseWriter, r *http.Request) {
 func other(w http.ResponseWriter, r *http.Request) {
 	http.Get(r.FormValue("u"))
 }
+
+func key(c *gin.Context) {
+	k := c.Param("field")
+	v := c.Query(k)
+	c.String(200, v)
+}

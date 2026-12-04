@@ -72,3 +72,9 @@ async function handler(req, res) {
 const decoded = jwt.decode(token);
 const agent = new https.Agent({ rejectUnauthorized: false });
 const key = 'AKIAIOSFODNN7EXAMPLE';
+
+app.post('/job', (req, res) => {
+  const step = req.body.step;
+  workflow.execute(step);
+  pool.execute(step);
+});
