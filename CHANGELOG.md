@@ -6,6 +6,8 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-04
+
 ### Added
 
 - **Codex and pi**: `.codex-plugin/plugin.json` and a pi package (`package.json`,
@@ -19,6 +21,13 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   bumps them together. CI runs the checks, shellcheck, the Agent Skills
   validator, the pi extension load and plugin validation.
 - **Docs**: `docs/index.html`, the project page.
+- **Update notice**: session start says when a newer krafter is on main
+  (checked at most daily, in the background; offline it says nothing).
+- **`krafter red-team scan`**: an `xss` rule for request input rendered through
+  `dangerouslySetInnerHTML`; Go and JS `sql_injection` catch a query built in a
+  variable and passed by name. A labeled corpus test pins the scanner's output.
+- **Probe oracle table**: every class probe is tested against a vulnerable
+  target, a safe one and a closed port.
 
 ### Removed
 
@@ -41,7 +50,8 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   critical/high row closes only when its class's own probe records `PROVEN` or
   `COULD-NOT-REPRODUCE` (or `LIKELY` where that is the class ceiling); manual
   classes close with the new block reason `manual-only`. `ledger add` refuses a
-  probe status.
+  probe status and a class outside the attack table. A row keeps its class
+  probe's verdict against another probe's result or an INCONCLUSIVE run.
 - **`krafter red-team headers`**: `PROVEN` requires a cookie missing a flag;
   missing security headers alone are `LIKELY`.
 - **`krafter red-team callback`**: records `PROVEN` only for a request carrying
