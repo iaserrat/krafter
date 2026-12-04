@@ -21,22 +21,6 @@ fn bopla_clears_preexisting_value() {
     assert_eq!(v["accepted_fields"].as_array().unwrap().len(), 0, "{v:#}");
 }
 
-// False-positive oracle: write echoes the body but independent read stays default. MUST clear.
-#[test]
-fn bopla_clears_echo_only_server() {
-    let cfg = common::write_config(start_resource_server(false, false));
-    let v = common::run_red_team_mutating(&cfg, &args(true));
-    assert_eq!(v["accepted_fields"].as_array().unwrap().len(), 0, "{v:#}");
-    assert!(
-        v["verdict"]
-            .as_str()
-            .unwrap()
-            .to_lowercase()
-            .contains("not"),
-        "echo-only must not be flagged: {v:#}"
-    );
-}
-
 // Detection: server truly persists the field; independent read confirms. MUST flag.
 #[test]
 fn bopla_flags_persisting_server() {

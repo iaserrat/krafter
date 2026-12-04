@@ -2,7 +2,6 @@
 //! the workspace root so they stay clickable.
 mod loc;
 mod magic;
-mod oracle;
 mod positionals;
 
 use regex::Regex;
@@ -14,7 +13,7 @@ pub struct Gate {
     pub run: fn(&Path) -> Vec<String>,
 }
 
-pub const ALL: &[Gate] = &[loc::GATE, magic::GATE, positionals::GATE, oracle::GATE];
+pub const ALL: &[Gate] = &[loc::GATE, magic::GATE, positionals::GATE];
 
 /// Crates whose production code follows the measurement rules (quality-style).
 const MEASURE_SRC: &[&str] = &[

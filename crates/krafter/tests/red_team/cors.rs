@@ -1,15 +1,4 @@
 mod common;
-mod cors_fixtures;
-
-use cors_fixtures::start_safe_cors_server;
-
-#[test]
-fn cors_clears_safe_own_origin_allowlist() {
-    let cfg = common::write_config(start_safe_cors_server());
-    let v = common::run_red_team(&cfg, &["cors", "--url", "/", "--preflight"]);
-    assert_eq!(v["verdict"], "CORS SAFE", "results: {:?}", v["results"]);
-    assert_eq!(v["total_issues"], 0);
-}
 
 #[test]
 fn cors_probe_runs_and_returns_json() {

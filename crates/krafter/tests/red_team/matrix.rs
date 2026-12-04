@@ -20,22 +20,6 @@ fn matrix_flags_anon_delete() {
     );
 }
 
-// False-positive oracle: public-by-design mutating endpoint must be CLEARED.
-#[test]
-fn matrix_clears_public_endpoint() {
-    let port = matrix_fixtures::start_fixture();
-    let cfg = common::write_config(port);
-    let v = common::run_red_team_mutating(
-        &cfg,
-        &["matrix", "--url", "/public/1", "--methods", METHODS],
-    );
-    let findings = v["findings"].as_array().unwrap();
-    assert!(
-        findings.is_empty(),
-        "public endpoint must not be flagged, got {findings:?}"
-    );
-}
-
 // Detection incl. 3xx: anon can DELETE (200) and POST (303) a gated endpoint.
 #[test]
 fn matrix_flags_gated_leak_including_3xx() {

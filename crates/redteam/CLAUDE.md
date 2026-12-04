@@ -95,6 +95,8 @@ exempt from `magic`/`positionals`, but **not** from the 400-LOC ceiling.
   start_server}`, and assert on the parsed-JSON result. Test what the agent
   sees, not internal calls.
 - `run_red_team` panics if stdout isn't valid JSON — that alone guards the contract.
+- Every class probe in `attack::TABLE` has a row in `crates/krafter/tests/red_team/oracle.rs`:
+  vulnerable → its ceiling, safe → COULD-NOT-REPRODUCE, closed port → INCONCLUSIVE.
 - Crypto is pinned to **known-answer vectors** (the HMAC vector in
   `crates/krafter/tests/red_team/sign.rs`). Security-critical helpers like `guard_target` get
   **adversarial** unit tests (lookalike-bypass hosts: `127.0.0.1.evil.com`,

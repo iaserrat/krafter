@@ -1,33 +1,4 @@
 mod common;
-mod sweep_safe;
-
-// NEGATIVE CONTROL: a server with correct per-user scoping (actor A reads only
-// its own records, actor B cannot read A's, anon is denied) must yield NO
-// cross_user_proven and a non-vulnerable verdict — the oracle must CLEAR it.
-#[test]
-fn sweep_clears_safe_per_user_scoped_target() {
-    let port = sweep_safe::start_fixture();
-    let cfg = common::write_config(port);
-    let v = common::run_red_team(
-        &cfg,
-        &[
-            "sweep",
-            "--url",
-            "/records/{id}",
-            "--range",
-            "1-6",
-            "--compare",
-            "b",
-        ],
-    );
-    let proven = v["by_class"]["cross_user_proven"].as_u64().unwrap_or(0);
-    assert_eq!(proven, 0, "safe target wrongly proven IDOR: {v:#}");
-    let verdict = v["verdict"].as_str().unwrap();
-    assert!(
-        !verdict.contains("PROVEN") && !verdict.contains("LIKELY") && !verdict.contains("PUBLIC"),
-        "safe target got vulnerable verdict {verdict:?}: {v:#}"
-    );
-}
 
 #[test]
 fn sweep_proves_cross_user_idor_and_surfaces_fields() {

@@ -50,3 +50,14 @@ fn params_flags_reflecting_param_on_flaky_endpoint() {
         "expected reflecting 'debug', got {found:?}"
     );
 }
+
+// Unreachable is not "safe": no response must be INCONCLUSIVE, never COULD-NOT-REPRODUCE.
+#[test]
+fn params_on_closed_port_is_inconclusive() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    drop(listener);
+    let cfg = common::write_config(port);
+    let v = common::run_red_team(&cfg, &["params", "--url", "/search"]);
+    assert_eq!(v["status"], "INCONCLUSIVE", "{v}");
+}

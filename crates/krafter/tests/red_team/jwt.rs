@@ -18,12 +18,3 @@ fn jwt_clears_an_endpoint_that_verifies_signatures() {
     assert_eq!(v["status"], "COULD-NOT-REPRODUCE", "{v}");
     assert_eq!(v["vulnerable_count"], 0, "{v}");
 }
-
-// The endpoint accepts an `alg: none` forgery while rejecting the bad-signature
-// control: a real bypass, PROVEN.
-#[test]
-fn jwt_proves_an_alg_none_bypass() {
-    let v = probe_jwt("/jwt-weak");
-    assert_eq!(v["status"], "PROVEN", "{v}");
-    assert!(v["vulnerable_count"].as_u64().unwrap() > 0, "{v}");
-}
