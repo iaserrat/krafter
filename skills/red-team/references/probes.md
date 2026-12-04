@@ -30,7 +30,7 @@ krafter red-team --base-url http://localhost:<port> \
 | Probe | Proves | Class |
 |---|---|---|
 | `recon [--docker]` | listening ports, HTTP fingerprints, containers | attack surface |
-| `discover` | hidden or sensitive routes (admin, `.env`, `.git`, actuator), soft-404 filtered | misconfiguration (API8) |
+| `discover` | hidden or sensitive routes (admin, `.env`, `.git`, actuator), soft-404 filtered; paths with no response are listed in `unreached` and make it INCONCLUSIVE | misconfiguration (API8) |
 | `params --url <path>` | undocumented parameters the server reacts to | hidden inputs |
 | `headers --url <target>` | a cookie without Secure, HttpOnly or SameSite (PROVEN); missing HSTS, CSP, XFO or server disclosure alone is LIKELY | insecure cookie |
 | `cors --url <endpoint> [--preflight]` | origin reflection, `null` origin, wildcard with credentials | misconfiguration, data exposure |

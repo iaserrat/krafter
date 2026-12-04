@@ -18,11 +18,11 @@ fn discover_finds_sensitive_routes() {
     let paths = route_paths(&v);
     assert!(
         paths.contains(&"admin".to_string()),
-        "expected /admin, got {paths:?}"
+        "expected /admin, got {v}"
     );
     assert!(
         paths.contains(&".env".to_string()),
-        "expected /.env, got {paths:?}"
+        "expected /.env, got {v}"
     );
 }
 

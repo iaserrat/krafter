@@ -6,10 +6,6 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Fixed
-
-- `discover` retries a GET that got no response once, lists paths that still got none under `unreached`, and reports INCONCLUSIVE instead of COULD-NOT-REPRODUCE when any did.
-
 ## [0.4.0] - 2026-12-04
 
 ### Added
@@ -72,7 +68,9 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   cleared a target whose control token was never rejected, `smuggle` reported no
   smuggling when every technique errored, `bopla` cleared a field on a failed
   read or a value already present, and `fuzz --match-substr` searched only a
-  240-character snippet without subtracting the baseline.
+  240-character snippet without subtracting the baseline. `discover` retries a
+  path that got no response once, lists any still unanswered under `unreached`,
+  and reports INCONCLUSIVE instead of a clean result.
 
 ## [0.3.0] - 2026-11-19
 
