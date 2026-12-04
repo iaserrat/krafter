@@ -38,6 +38,7 @@ jobs:
         run: node -e "import('./pi/index.ts').then((m) => { if (typeof m.default !== 'function') process.exit(1) })"
       - name: Validate the plugin and marketplace
         run: |
-          # Not --strict: bin/ puts krafter on Claude Code's PATH, which claude.ai's uploader refuses.
+          # Not --strict: bin/ puts krafter on Claude Code's PATH. claude.ai's uploader refuses bin/,
+          # and claude.ai cannot build or run the native binary anyway, so bin/ stays.
           npx --yes @anthropic-ai/claude-code plugin validate .claude-plugin/plugin.json
           npx --yes @anthropic-ai/claude-code plugin validate --strict .claude-plugin/marketplace.json
