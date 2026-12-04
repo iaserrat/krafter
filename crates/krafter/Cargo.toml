@@ -23,7 +23,6 @@ pulldown-cmark.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
-tiny_http.workspace = true
 
 # Each suite keeps its own `common/` helpers, so test targets are listed by path
 # instead of auto-discovered from tests/*.rs.

@@ -6,4 +6,4 @@ mod runner;
 mod server;
 
 pub use runner::{run_red_team, run_red_team_mutating, write_config};
-pub use server::start_server;
+pub use server::{Request, Resp, serve, start_server};

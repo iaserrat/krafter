@@ -89,7 +89,7 @@ exempt from `magic`/`positionals`, but **not** from the 400-LOC ceiling.
 
 ## Testing — behaviour, not implementation
 
-- Integration tests in `crates/krafter/tests/red_team/` spin up a real `tiny_http` server on an
+- Integration tests in `crates/krafter/tests/red_team/` spin up a real HTTP server (`common::serve`, one thread per connection) on an
   ephemeral `127.0.0.1:0` port, run the **actual compiled binary**
   (`CARGO_BIN_EXE_krafter red-team`) via the shared `common::{run_red_team, write_config,
   start_server}`, and assert on the parsed-JSON result. Test what the agent

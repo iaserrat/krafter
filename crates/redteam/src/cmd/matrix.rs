@@ -173,6 +173,7 @@ fn cell(method: String, identity: String, outcome: http::Outcome) -> serde_json:
         "body_len": outcome.body_len,
         "body_sha8": outcome.body_sha8,
         "blocked": cov::block_reason(&outcome),
+        "error": outcome.error,
     })
 }
 
@@ -185,30 +186,36 @@ fn emit(
     let findings = findings(&cells);
     // A gap is differential: the same actor is denied elsewhere and the authorized
     // actor reaches the same method, so the gate exists and this call bypasses it.
-    let reached = cells.iter().any(|c| {
-        c["status"]
-            .as_u64()
-            .is_some_and(|s| s != u64::from(http::NO_RESPONSE))
-    });
-    let verdict = if !findings.is_empty() {
-        Verdict::new(
-            PROVEN,
-            format!(
-                "FUNCTION-LEVEL AUTHZ GAP: {} lower-privileged state-changing call(s)",
-                findings.len()
-            ),
-        )
-    } else if reached {
-        Verdict::new(COULD_NOT_REPRODUCE, "no function-level authz gap observed")
-    } else {
-        Verdict::new(INCONCLUSIVE, "INCONCLUSIVE: no response from the target")
-    };
+    let unanswered = cells
+        .iter()
+        .filter(|c| c["status"].as_u64() == Some(u64::from(http::NO_RESPONSE)))
+        .count();
+    let verdict = verdict(findings.len(), unanswered, cells.len());
     cmd::emit(&json!({
         "tool": "matrix", "url": url, "methods": methods,
         "identities": identities.into_iter().map(|i| i.label).collect::<Vec<_>>(),
         "status": verdict.status, "verdict": verdict.text, "findings": findings,
         "matrix": cells,
     }));
+}
+
+/// An unanswered cell could be the gap, so it blocks a clean result.
+fn verdict(found: usize, unanswered: usize, total: usize) -> Verdict {
+    if found > 0 {
+        Verdict::new(
+            PROVEN,
+            format!("FUNCTION-LEVEL AUTHZ GAP: {found} lower-privileged state-changing call(s)"),
+        )
+    } else if unanswered == total {
+        Verdict::new(INCONCLUSIVE, "INCONCLUSIVE: no response from the target")
+    } else if unanswered > 0 {
+        Verdict::new(
+            INCONCLUSIVE,
+            format!("INCONCLUSIVE: {unanswered} of {total} cell(s) got no response; see `error`"),
+        )
+    } else {
+        Verdict::new(COULD_NOT_REPRODUCE, "no function-level authz gap observed")
+    }
 }
 
 fn findings(cells: &[serde_json::Value]) -> Vec<serde_json::Value> {
@@ -221,4 +228,17 @@ fn findings(cells: &[serde_json::Value]) -> Vec<serde_json::Value> {
             "note": "lower-privileged identity reaches a state-changing method the endpoint gates",
         }))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{COULD_NOT_REPRODUCE, INCONCLUSIVE, PROVEN, verdict};
+
+    #[test]
+    fn an_unanswered_cell_blocks_a_clean_result() {
+        assert_eq!(verdict(0, 1, 10).status, INCONCLUSIVE);
+        assert_eq!(verdict(0, 10, 10).status, INCONCLUSIVE);
+        assert_eq!(verdict(0, 0, 10).status, COULD_NOT_REPRODUCE);
+        assert_eq!(verdict(1, 3, 10).status, PROVEN);
+    }
 }

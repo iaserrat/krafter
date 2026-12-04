@@ -6,21 +6,11 @@ use std::process::Command;
 // Constant-response server: every request returns the same body, so the
 // fuzzer discovers no new coverage and the corpus stays at the seed count.
 fn start_static_server() -> u16 {
-    let server = tiny_http::Server::http("127.0.0.1:0").expect("bind ephemeral");
-    let port = server.server_addr().to_ip().expect("ip addr").port();
-    std::thread::spawn(move || {
-        for req in server.incoming_requests() {
-            let resp = tiny_http::Response::from_string("ok").with_status_code(200);
-            let _ = req.respond(resp);
-        }
-    });
-    for _ in 0..100 {
-        if std::net::TcpStream::connect(("127.0.0.1", port)).is_ok() {
-            break;
-        }
-        std::thread::yield_now();
-    }
-    port
+    common::serve(|_| common::Resp {
+        code: 200,
+        body: "ok".into(),
+        headers: vec![("Content-Type".into(), "text/plain; charset=UTF-8".into())],
+    })
 }
 
 fn run_fuzz(cfg: &str, state: &str, seed: &str) -> Value {

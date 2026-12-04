@@ -1,5 +1,5 @@
-//! Raw-TCP fixtures for oracle cells tiny_http cannot serve: it always adds a
-//! `Server` header, drops a connection under a 20-way race, and never desyncs.
+//! Raw-TCP fixtures for oracle cells that need exact bytes: a fixed header set
+//! with no `Server`, and a back end that desyncs on a smuggled tail.
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::Mutex;

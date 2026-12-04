@@ -1,9 +1,10 @@
 use crate::cmd::ledger::row::PROVEN;
 use serde_json::json;
 use std::io::{Read, Write};
+use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
-use tiny_http::{Header, Request, Response, Server};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub async fn run(args: Args) -> anyhow::Result<()> {
     tokio::task::spawn_blocking(move || serve(args)).await?
@@ -36,39 +37,101 @@ pub struct Args {
     pub canary: String,
 }
 
-fn capture(request: &mut Request, max_body: u64) -> serde_json::Value {
+/// One parsed request: the request line, headers and up to `max_body` bytes of a
+/// Content-Length body. A chunked body is not read; the hit itself is the proof.
+struct Hit {
+    method: String,
+    url: String,
+    headers: Vec<Header>,
+    body: Vec<u8>,
+}
+
+struct Header {
+    name: String,
+    value: String,
+}
+
+const HEAD_END: &[u8] = b"\r\n\r\n";
+const READ_CHUNK: usize = 4096;
+const MAX_HEAD_BYTES: usize = 64 * 1024;
+const READ_TIMEOUT: Duration = Duration::from_secs(10);
+
+fn read_hit(stream: &mut TcpStream, max_body: u64) -> Option<Hit> {
+    let mut buf = Vec::new();
+    let mut chunk = [0u8; READ_CHUNK];
+    let head_len = loop {
+        if let Some(at) = buf.windows(HEAD_END.len()).position(|w| w == HEAD_END) {
+            break at + HEAD_END.len();
+        }
+        match stream.read(&mut chunk) {
+            Ok(0) | Err(_) => return None,
+            Ok(n) if buf.len() + n <= MAX_HEAD_BYTES => buf.extend_from_slice(&chunk[..n]),
+            Ok(_) => return None,
+        }
+    };
+    let head = String::from_utf8_lossy(&buf[..head_len]).into_owned();
+    let mut lines = head.split("\r\n");
+    let mut request_line = lines.next()?.split(' ');
+    let method = request_line.next()?.to_string();
+    let url = request_line.next()?.to_string();
+    let headers: Vec<Header> = lines
+        .filter_map(|line| line.split_once(':'))
+        .map(|(name, value)| Header {
+            name: name.trim().to_string(),
+            value: value.trim().to_string(),
+        })
+        .collect();
+    let find = |name: &str| {
+        headers
+            .iter()
+            .find(|h| h.name.eq_ignore_ascii_case(name))
+            .map(|h| h.value.clone())
+    };
+    if find("expect").is_some_and(|v| v.eq_ignore_ascii_case("100-continue")) {
+        let _ = stream.write_all(b"HTTP/1.1 100 Continue\r\n\r\n");
+    }
+    let declared: u64 = find("content-length")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    let mut body = buf.split_off(head_len);
+    let want = usize::try_from(declared.min(max_body)).unwrap_or(usize::MAX);
+    if body.len() < want {
+        let _ = stream
+            .take((want - body.len()) as u64)
+            .read_to_end(&mut body);
+    }
+    body.truncate(want);
+    Some(Hit {
+        method,
+        url,
+        headers,
+        body,
+    })
+}
+
+fn capture(hit: &Hit, remote: Option<SocketAddr>) -> serde_json::Value {
     let ts = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis())
         .unwrap_or(0);
-    let headers = headers(request);
-    let host_header = header(request, "host");
-    let url = split_url(request.url());
-    let mut raw = Vec::new();
-    let _ = request.as_reader().take(max_body).read_to_end(&mut raw);
+    let headers: Vec<_> = hit
+        .headers
+        .iter()
+        .map(|h| json!({"name": h.name, "value": h.value}))
+        .collect();
+    let host_header = hit
+        .headers
+        .iter()
+        .find(|h| h.name.eq_ignore_ascii_case("host"))
+        .map(|h| h.value.clone());
+    let url = split_url(&hit.url);
     json!({
         "tool": "callback", "ts_ms": ts,
-        "remote_addr": request.remote_addr().map(|a| a.to_string()),
-        "method": request.method().as_str(), "path": url.path, "query": url.query,
+        "remote_addr": remote.map(|a| a.to_string()),
+        "method": hit.method, "path": url.path, "query": url.query,
         "host_header": host_header, "headers": headers,
-        "body": String::from_utf8_lossy(&raw), "body_len": raw.len(),
+        "body": String::from_utf8_lossy(&hit.body), "body_len": hit.body.len(),
     })
-}
-
-fn headers(request: &Request) -> Vec<serde_json::Value> {
-    request
-        .headers()
-        .iter()
-        .map(|h: &Header| json!({"name": h.field.as_str().as_str(), "value": h.value.as_str()}))
-        .collect()
-}
-
-fn header(request: &Request, name: &str) -> Option<String> {
-    request
-        .headers()
-        .iter()
-        .find(|h| h.field.as_str().as_str().eq_ignore_ascii_case(name))
-        .map(|h| h.value.as_str().to_string())
 }
 
 struct UrlParts {
@@ -124,28 +187,55 @@ fn proves(event: &serde_json::Value, canary: &str) -> bool {
     field("path").contains(canary) || field("query").contains(canary)
 }
 
+// One thread per connection and one request per connection: a slow or idle
+// client never delays another hit.
 fn serve(args: Args) -> anyhow::Result<()> {
     let addr = format!("{}:{}", args.host, args.port);
-    let server = Server::http(&addr).map_err(|e| anyhow::anyhow!("bind {addr}: {e}"))?;
+    let listener = TcpListener::bind(&addr).map_err(|e| anyhow::anyhow!("bind {addr}: {e}"))?;
     announce(&args, &addr);
-    let mut log = HitLog::open(args.log_file.as_ref())?;
-    for mut request in server.incoming_requests() {
-        let mut event = capture(&mut request, args.max_body);
-        // The target calling home is the proof for SSRF/XXE, but only when the
-        // request carries our canary: the agent's own curl or a health check is not.
-        if proves(&event, &args.canary) {
-            event["status"] = serde_json::Value::from(PROVEN);
-            crate::cmd::record(&event);
-        }
-        let line = event.to_string();
+    let log = Arc::new(Mutex::new(HitLog::open(args.log_file.as_ref())?));
+    let args = Arc::new(args);
+    for stream in listener.incoming().flatten() {
+        let (args, log) = (Arc::clone(&args), Arc::clone(&log));
+        std::thread::spawn(move || handle(stream, &args, &log));
+    }
+    Ok(())
+}
+
+fn handle(mut stream: TcpStream, args: &Args, log: &Mutex<HitLog>) {
+    let _ = stream.set_read_timeout(Some(READ_TIMEOUT));
+    let Some(hit) = read_hit(&mut stream, args.max_body) else {
+        return;
+    };
+    let mut event = capture(&hit, stream.peer_addr().ok());
+    // The target calling home is the proof for SSRF/XXE, but only when the
+    // request carries our canary: the agent's own curl or a health check is not.
+    if proves(&event, &args.canary) {
+        event["status"] = serde_json::Value::from(PROVEN);
+        crate::cmd::record(&event);
+    }
+    let line = event.to_string();
+    {
+        let mut log = log.lock().unwrap_or_else(|e| e.into_inner());
         println!("{line}");
         let _ = std::io::stdout().flush();
         log.write(&line);
-        let status = tiny_http::StatusCode(args.respond_status);
-        let response = Response::from_string(args.respond_body.clone()).with_status_code(status);
-        let _ = request.respond(response);
     }
-    Ok(())
+    let response = format!(
+        "HTTP/1.1 {} {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+        args.respond_status,
+        reason(args.respond_status),
+        args.respond_body.len(),
+        args.respond_body
+    );
+    let _ = stream.write_all(response.as_bytes());
+}
+
+fn reason(status: u16) -> &'static str {
+    reqwest::StatusCode::from_u16(status)
+        .ok()
+        .and_then(|s| s.canonical_reason())
+        .unwrap_or("Unknown")
 }
 
 fn announce(args: &Args, addr: &str) {

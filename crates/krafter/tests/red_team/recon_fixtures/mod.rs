@@ -1,20 +1,16 @@
 use std::io::{Read, Write};
-use std::net::{TcpListener, TcpStream};
-use tiny_http::{Header, Response, Server};
+use std::net::TcpListener;
 
 // A normal HTTP service: 200 + Server header + <title>. Returns its port.
 pub fn http_service() -> u16 {
-    let server = Server::http("127.0.0.1:0").expect("bind");
-    let port = server.server_addr().to_ip().expect("ip").port();
-    std::thread::spawn(move || {
-        for req in server.incoming_requests() {
-            let mut resp = Response::from_string("<html><title>Live App</title></html>");
-            resp.add_header(Header::from_bytes(&b"Server"[..], &b"nginx/1.25"[..]).unwrap());
-            let _ = req.respond(resp);
-        }
-    });
-    wait_ready(port);
-    port
+    crate::common::serve(|_| crate::common::Resp {
+        code: 200,
+        body: "<html><title>Live App</title></html>".into(),
+        headers: vec![
+            ("Content-Type".into(), "text/plain; charset=UTF-8".into()),
+            ("Server".into(), "nginx/1.25".into()),
+        ],
+    })
 }
 
 // An open TCP port that speaks no HTTP: it accepts, reads, then closes without
@@ -54,13 +50,4 @@ pub fn truncated_body() -> u16 {
 // Status line + headers promising 100000 bytes, followed by a tiny partial body.
 fn truncated_head() -> String {
     "HTTP/1.1 200 OK\r\nServer: stall/1.0\r\nContent-Length: 100000\r\n\r\n<html>x".into()
-}
-
-fn wait_ready(port: u16) {
-    for _ in 0..100 {
-        if TcpStream::connect(("127.0.0.1", port)).is_ok() {
-            return;
-        }
-        std::thread::yield_now();
-    }
 }

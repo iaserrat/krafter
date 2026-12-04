@@ -1,25 +1,15 @@
-use tiny_http::{Header, Response, Server};
+use crate::common::{Resp, serve};
 
-// Spawn a server whose handler maps (method,path) -> (code, body).
+// Spawn a server whose handler maps path -> (code, body).
 pub fn spawn(handler: fn(&str) -> (u16, String)) -> u16 {
-    let server = Server::http("127.0.0.1:0").expect("bind");
-    let port = server.server_addr().to_ip().expect("ip").port();
-    std::thread::spawn(move || {
-        for req in server.incoming_requests() {
-            let (code, body) = handler(req.url());
-            let mut resp = Response::from_string(body).with_status_code(code);
-            let ct = Header::from_bytes(&b"Content-Type"[..], &b"text/html"[..]).unwrap();
-            resp.add_header(ct);
-            let _ = req.respond(resp);
+    serve(move |req| {
+        let (code, body) = handler(&req.url);
+        Resp {
+            code,
+            body,
+            headers: vec![("Content-Type".into(), "text/html".into())],
         }
-    });
-    for _ in 0..100 {
-        if std::net::TcpStream::connect(("127.0.0.1", port)).is_ok() {
-            break;
-        }
-        std::thread::yield_now();
-    }
-    port
+    })
 }
 
 // SPA catch-all: 200 for everything, body length varies a lot per path (echoes

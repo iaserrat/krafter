@@ -267,11 +267,12 @@ fn every_probe_reaches_its_ceiling_clears_safe_and_fails_closed() {
 }
 
 /// Send one request to the listener and wait for its answer, so hits log in order.
-fn hit(port: u16, path: &str) {
+fn hit(port: u16, method: &str, path: &str, body: &str) {
     let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
     write!(
         s,
-        "GET {path} HTTP/1.1\r\nHost: target\r\nConnection: close\r\n\r\n"
+        "{method} {path} HTTP/1.1\r\nHost: target\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
     )
     .unwrap();
     s.read_to_string(&mut String::new()).unwrap();
@@ -302,8 +303,12 @@ fn callback_proves_only_a_hit_carrying_the_canary() {
         }
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
-    hit(port, "/health");
-    hit(port, "/x?u=http://h/oracle-canary");
+    // Connections that never send a request must not delay a real hit.
+    let _idle: Vec<TcpStream> = (0..8)
+        .map(|_| TcpStream::connect(("127.0.0.1", port)).unwrap())
+        .collect();
+    hit(port, "GET", "/health", "");
+    hit(port, "POST", "/x?u=http://h/oracle-canary", "leaked=1");
     child.kill().ok();
     child.wait().ok();
     let lines: Vec<Value> = std::fs::read_to_string(&log)
@@ -315,6 +320,7 @@ fn callback_proves_only_a_hit_carrying_the_canary() {
     assert_eq!(lines.len(), 2, "{lines:?}");
     assert_ne!(lines[0]["status"], "PROVEN", "{}", lines[0]);
     assert_eq!(lines[1]["status"], ceiling("callback"), "{}", lines[1]);
+    assert_eq!(lines[1]["body"], "leaked=1", "{}", lines[1]);
 }
 
 #[test]

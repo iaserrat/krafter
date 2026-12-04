@@ -73,7 +73,11 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and reports INCONCLUSIVE instead of a clean result. `scan`'s SQL rules no
   longer fire on gin `c.Query(k)` or a non-database `.execute(x)`: Go
   `Query`/`Exec` and JS `.execute` need a database-like receiver (`db`, `conn`,
-  `pool`, `tx`, ...).
+  `pool`, `tx`, ...). `matrix` reports INCONCLUSIVE when any cell got no
+  response (each cell carries its `error`) instead of a clean result.
+  `callback` serves each connection on its own thread instead of tiny_http,
+  whose thread pool could leave a new connection queued behind idle keep-alive
+  connections until the client timed out, losing the hit.
 
 ## [0.3.0] - 2026-11-19
 
