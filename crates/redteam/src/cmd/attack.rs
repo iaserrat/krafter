@@ -5,9 +5,9 @@
 //! `probe` is the one probe whose result the ledger accepts as proof of a class;
 //! `MANUAL` marks a class no HTTP probe can prove. `ceiling` is the strongest
 //! status that probe can emit for the class: `PROVEN` for a real oracle, `LIKELY`
-//! for a statistical or name-based signal, `MANUAL` for a hand-run step. The gate
-//! still passes only PROVEN (or an explicit block); a lower ceiling tells the
-//! operator, in the plan and the block message, that confirmation is manual.
+//! for a statistical or name-based signal, `MANUAL` for a hand-run step. The ledger
+//! gate closes a row on the class's own probe reaching PROVEN, COULD-NOT-REPRODUCE,
+//! or LIKELY where LIKELY is the ceiling; a manual class closes only by explicit block.
 
 use crate::cmd::ledger::row::{LIKELY, PROVEN};
 
@@ -313,10 +313,4 @@ pub fn lookup(name: &str) -> Option<&'static Class> {
     TABLE
         .iter()
         .find(|c| c.name == name || c.aliases.contains(&name.as_str()))
-}
-
-/// The probe that proves `class`, or None when it is manual or unknown: the
-/// ledger uses this for the wrong-mechanism check.
-pub fn required_probe(class: &str) -> Option<&'static str> {
-    lookup(class).filter(|c| c.probe != MANUAL).map(|c| c.probe)
 }

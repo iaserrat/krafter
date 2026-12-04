@@ -16,23 +16,6 @@ fn ledger(rows: Vec<Row>) -> Ledger {
 }
 
 #[test]
-fn scanner_classes_name_the_probe_that_can_confirm_them() {
-    let pairs = [
-        ("sql_injection", "fuzz"),
-        ("path_traversal", "fuzz"),
-        ("open_redirect", "redirect"),
-        ("ssti", "fuzz"),
-        ("ssrf", "callback"),
-        ("jwt_no_verify", "jwt"),
-    ];
-    for (class, probe) in pairs {
-        assert_eq!(super::row::required_probe(class), Some(probe), "{class}");
-    }
-    assert_eq!(super::row::required_probe("unknown_class"), None);
-    assert_eq!(super::row::required_probe("hostheader"), None);
-}
-
-#[test]
 fn classifying_keeps_probe_evidence() {
     let mut proven = row("r-1", "idor", "high", super::row::PROVEN, "sweep");
     super::row::classify(&mut proven, "idor".into(), "high".into(), None);
@@ -147,4 +130,32 @@ fn a_named_blocker_releases_the_gate_and_invented_reasons_do_not() {
     assert!(super::evaluate(&blocked).ok);
     assert!(super::row::allowed_reason("no-local-instance").is_ok());
     assert!(super::row::allowed_reason("ran out of time").is_err());
+}
+
+#[test]
+fn the_gate_closes_only_on_the_class_probes_terminal_verdict() {
+    use super::row::{BLOCKED, COULD_NOT_REPRODUCE, INCONCLUSIVE, LIKELY, NEEDS_DYNAMIC, PROVEN};
+    // (class, status, mechanism, gate open)
+    let cases = [
+        ("jwt_no_verify", PROVEN, "jwt", true),
+        ("jwt_no_verify", COULD_NOT_REPRODUCE, "jwt", true),
+        ("jwt_no_verify", LIKELY, "jwt", false), // ceiling PROVEN: LIKELY is short
+        ("jwt_no_verify", INCONCLUSIVE, "jwt", false),
+        ("jwt_no_verify", NEEDS_DYNAMIC, "static", false),
+        ("jwt_no_verify", PROVEN, "headers", false), // wrong probe
+        ("enumeration", LIKELY, "timing", true),     // ceiling LIKELY
+        ("enumeration", COULD_NOT_REPRODUCE, "timing", true),
+        ("enumeration", INCONCLUSIVE, "timing", false),
+        ("hardcoded_secret", PROVEN, "fuzz", false), // manual: no probe closes it
+        ("hardcoded_secret", BLOCKED, "static", true),
+        ("not_a_class", PROVEN, "fuzz", false),
+    ];
+    for (class, status, mechanism, open) in cases {
+        let l = ledger(vec![row("r-1", class, "critical", status, mechanism)]);
+        assert_eq!(
+            super::evaluate(&l).ok,
+            open,
+            "{class} {status} by {mechanism}"
+        );
+    }
 }

@@ -6,7 +6,7 @@ const VALID_JWT: &str = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.vQ
 
 // The ledger is the gate. These tests drive the real binary end to end: record a
 // finding, run a probe at it, then check the exit code. A critical finding opens
-// the gate (exit 2) and only a PROVEN probe result by the right mechanism closes it.
+// the gate (exit 2); only the class's own probe reaching a terminal verdict closes it.
 
 struct Case {
     dir: std::path::PathBuf,
@@ -83,7 +83,7 @@ fn a_critical_finding_blocks_until_proven_by_its_probe() {
 }
 
 #[test]
-fn a_probe_that_does_not_prove_leaves_the_gate_closed() {
+fn the_class_probe_failing_to_reproduce_closes_the_row() {
     let port = common::start_server();
     let c = Case::new("jwt-safe", port);
     c.run(&[
@@ -96,8 +96,8 @@ fn a_probe_that_does_not_prove_leaves_the_gate_closed() {
         "critical",
     ]);
 
-    // The strict endpoint rejects every forgery: COULD-NOT-REPRODUCE. A crude
-    // probe failing to reproduce a critical is not proof of safety; it must still block.
+    // The strict endpoint rejects every forgery: COULD-NOT-REPRODUCE by the class's own
+    // probe is a terminal verdict the report prints, so the row closes.
     let v: serde_json::Value = serde_json::from_slice(
         &c.run(&[
             "--finding",
@@ -112,7 +112,51 @@ fn a_probe_that_does_not_prove_leaves_the_gate_closed() {
     )
     .unwrap();
     assert_eq!(v["status"], "COULD-NOT-REPRODUCE", "{v}");
-    assert!(c.gate_blocks(), "an unproven critical must stay blocked");
+    assert!(
+        !c.gate_blocks(),
+        "a reproduced-negative critical must close"
+    );
+}
+
+#[test]
+fn a_probe_other_than_the_class_probe_leaves_the_gate_closed() {
+    let port = common::start_server();
+    let c = Case::new("wrong-probe", port);
+    c.run(&[
+        "ledger",
+        "add",
+        "H1",
+        "--class",
+        "jwt_no_verify",
+        "--severity",
+        "critical",
+    ]);
+    // headers runs and records a status, but it is not jwt's proof.
+    c.run(&["--finding", "H1", "headers", "--url", "/"]);
+    let check = c.run(&["ledger", "check"]);
+    assert_eq!(check.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&check.stdout).contains("must be proven with `jwt`"));
+}
+
+#[test]
+fn a_manual_class_closes_only_by_an_explicit_block() {
+    let port = common::start_server();
+    let c = Case::new("manual", port);
+    c.run(&[
+        "ledger",
+        "add",
+        "H1",
+        "--class",
+        "hardcoded_secret",
+        "--severity",
+        "critical",
+    ]);
+    assert!(
+        c.gate_blocks(),
+        "a manual critical must block until handled"
+    );
+    c.run(&["ledger", "block", "H1", "--reason", "manual-only"]);
+    assert!(!c.gate_blocks());
 }
 
 #[test]

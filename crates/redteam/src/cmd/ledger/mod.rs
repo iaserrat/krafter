@@ -112,30 +112,51 @@ impl Verdict {
     }
 }
 
-// A critical/high finding blocks the report unless it is PROVEN by the probe its
-// class requires, or explicitly BLOCKED with a reason. Every other status —
-// NEEDS-DYNAMIC, LIKELY, COULD-NOT-REPRODUCE, INCONCLUSIVE — still blocks: a
-// probe that did not prove the finding (or could not run) does not clear it.
+// A critical/high row closes when its class's probe reaches a terminal verdict:
+// PROVEN, COULD-NOT-REPRODUCE, or LIKELY where LIKELY is the class's ceiling (see
+// SKILL.md: "each row ends PROVEN, COULD-NOT-REPRODUCE, or BLOCKED"). It stays open
+// while NEEDS-DYNAMIC or INCONCLUSIVE, when a probe other than the class's own ran,
+// or when LIKELY falls short of a class that can be PROVEN. A manual or unknown class
+// has no probe: it stays open until `ledger block --reason manual-only`.
 fn blocking_reason(row: &Row) -> Option<serde_json::Value> {
     if !row.gates() || row.status == row::BLOCKED {
         return None;
     }
-    if row.status != row::PROVEN {
+    let class = row.class.as_deref().unwrap_or_default();
+    let Some(entry) = crate::cmd::attack::lookup(class) else {
         return Some(blocking(
             row,
-            &format!("critical/high finding is {}, not PROVEN", row.status),
+            &format!("class '{class}' is not in the attack table"),
         ));
-    }
-    if let Some(class) = row.class.as_deref()
-        && let Some(required) = row::required_probe(class)
-        && required != row.mechanism
-    {
+    };
+    if entry.probe == crate::cmd::attack::MANUAL {
         return Some(blocking(
             row,
             &format!(
-                "class '{class}' must be proven with `{required}`, not `{}`",
-                row.mechanism
+                "class '{class}' has no probe: run `{}`, then `ledger block {} --reason manual-only`",
+                entry.command, row.id
             ),
+        ));
+    }
+    if row.status == row::NEEDS_DYNAMIC || row.status == row::INCONCLUSIVE {
+        return Some(blocking(
+            row,
+            &format!("critical/high finding is {}", row.status),
+        ));
+    }
+    if row.mechanism != entry.probe {
+        return Some(blocking(
+            row,
+            &format!(
+                "class '{class}' must be proven with `{}`, not `{}`",
+                entry.probe, row.mechanism
+            ),
+        ));
+    }
+    if row.status == row::LIKELY && entry.ceiling != row::LIKELY {
+        return Some(blocking(
+            row,
+            &format!("class '{class}' can be PROVEN; LIKELY is not enough (add a stronger oracle)"),
         ));
     }
     None

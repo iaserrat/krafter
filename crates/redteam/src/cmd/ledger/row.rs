@@ -17,6 +17,7 @@ const BLOCK_REASONS: &[&str] = &[
     "no-local-instance",
     "no-non-destructive-proof",
     "user-opted-out",
+    "manual-only",
 ];
 const EXCERPT_CHARS: usize = 200;
 
@@ -117,8 +118,6 @@ pub fn excerpt(doc: &serde_json::Value) -> String {
         .unwrap_or_default();
     text.chars().take(EXCERPT_CHARS).collect()
 }
-
-pub use crate::cmd::attack::required_probe;
 
 /// `ledger add` records the white-box phase. It may leave a finding NEEDS-DYNAMIC,
 /// the default, but it may not assert a probe status: PROVEN and the rest come
