@@ -10,7 +10,6 @@ fn race_clears_locked_idempotent_endpoint() {
     let port = race_fixtures::start_fixture();
     let cfg = common::write_config(port);
     let v = common::run_red_team_mutating(&cfg, &["race", "--url", "/locked", "--count", COUNT]);
-    let verdict = v["verdict"].as_str().unwrap();
     assert!(
         v["successes"].as_u64().unwrap() > 1,
         "fixture must return many 2xx so a count-only oracle would trip: {v}"
@@ -20,9 +19,9 @@ fn race_clears_locked_idempotent_endpoint() {
         1,
         "locked endpoint has exactly one distinct effect: {v}"
     );
-    assert!(
-        !verdict.contains("POSSIBLE RACE"),
-        "idempotent endpoint must NOT be flagged: {verdict}"
+    assert_eq!(
+        v["status"], "COULD-NOT-REPRODUCE",
+        "idempotent endpoint must be cleared: {v}"
     );
 }
 

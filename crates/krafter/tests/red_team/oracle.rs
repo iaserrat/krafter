@@ -175,7 +175,7 @@ fn rows() -> Vec<Row> {
                 "race --url /nolock --count 20",
             ),
             case(
-                oracle_fixtures::start_constant,
+                race_fixtures::start_fixture,
                 "race --url /locked --count 20",
             ),
             true,
