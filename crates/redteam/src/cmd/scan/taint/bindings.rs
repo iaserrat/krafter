@@ -1,6 +1,6 @@
 //! Names bound from request input without an assignment, per language.
 
-use super::{Binding, File, bind};
+use super::{Binding, File, bind, functions};
 use crate::cmd::scan::rules::Family;
 use regex::Regex;
 use std::sync::LazyLock;
@@ -16,10 +16,41 @@ static PHP_SUPERGLOBAL: LazyLock<Regex> = LazyLock::new(|| {
 static RS_EXTRACTOR: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\b(?:Query|Json|Path|Form)<").expect("rust extractor"));
 
+/// Go parameter types that are a web framework's request context.
+const GO_CONTEXTS: &[&str] = &["*gin.Context", "echo.Context", "*fiber.Ctx"];
+
 /// Python parameter names that precede the request in a framework signature.
 const PY_FRAMEWORK: &[&str] = &["self", "cls", "request", "db", "session"];
 
 impl File<'_> {
+    /// The bare identifier at `receiver` is a parameter typed as a Go framework request context
+    /// in the innermost enclosing function that declares it.
+    pub fn is_request_context(&self, receiver: std::ops::Range<usize>) -> bool {
+        let root = self.tree.root_node();
+        let Some(ident) = root
+            .descendant_for_byte_range(receiver.start, receiver.end)
+            .filter(|n| n.kind() == "identifier" && n.byte_range() == receiver)
+        else {
+            return false;
+        };
+        let name = self.text_of(ident);
+        for func in functions(ident) {
+            let Some(params) = func.child_by_field_name("parameters") else {
+                continue;
+            };
+            let mut c = params.walk();
+            let declared = params
+                .named_children(&mut c)
+                .find(|p| self.names(*p).iter().any(|n| n == name));
+            if let Some(param) = declared {
+                return param
+                    .child_by_field_name("type")
+                    .is_some_and(|t| GO_CONTEXTS.contains(&self.text_of(t)));
+            }
+        }
+        false
+    }
+
     /// Names bound from request input without an assignment: route parameters,
     /// extractors, framework binders, superglobal loops.
     pub(super) fn bindings(&self, scopes: &[Node], visible: &[Node]) -> Vec<Binding> {

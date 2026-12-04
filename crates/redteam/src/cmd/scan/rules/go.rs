@@ -100,7 +100,7 @@ const INTERPRETER_RULES: &[Rule] = &[
         cwe: r#"CWE-89"#,
         severity: r#"critical"#,
         taint: Taint::Required,
-        sink: r#"\b(?:\w*(?i:db|conn|pool|stmt|sql)\w*|tx)\.(?:Query|QueryRow|Exec)\(\s*(?:fmt\.Sprintf|"[^"]*"\s*\+|(?P<reads>[A-Za-z_][\w.]*)\s*[,)])"#,
+        sink: r#"(?P<receiver>\w+)?\.(?:Query|QueryRow|Exec)\(\s*(?:fmt\.Sprintf|"[^"]*"\s*\+|(?P<reads>[A-Za-z_][\w.]*)\s*[,)])"#,
         safe: r#"\?\s*[,)]|\$\d"#,
     },
     Rule {

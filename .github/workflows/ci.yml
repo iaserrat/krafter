@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Lint the launcher and installer
-        run: shellcheck -s sh install.sh bin/krafter && shellcheck evals/*/setup.sh
+        run: shellcheck -s sh install.sh bin/krafter scripts/check-codex-hooks.sh && shellcheck evals/*/setup.sh
       - uses: astral-sh/setup-uv@v10.3.0
       - name: Validate the skills against the Agent Skills specification
         run: for skill in skills/*; do uvx --from skills-ref==0.1.1 agentskills validate "$skill"; done

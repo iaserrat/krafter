@@ -22,6 +22,10 @@ const CORPUS: &[(&str, &str)] = &[
         include_str!("../../../tests/scan_corpus/src/routes.js"),
     ),
     (
+        "src/store.js",
+        include_str!("../../../tests/scan_corpus/src/store.js"),
+    ),
+    (
         "src/server.ts",
         include_str!("../../../tests/scan_corpus/src/server.ts"),
     ),
@@ -52,6 +56,9 @@ const FIRES: &[(&str, u32, &str)] = &[
     ("api/main.go", 17, "command_injection"),
     ("api/main.go", 19, "path_traversal"),
     ("api/main.go", 24, "ssrf"),
+    ("api/main.go", 35, "sql_injection"),
+    ("api/main.go", 40, "sql_injection"),
+    ("api/main.go", 45, "sql_injection"),
     ("src/lib.rs", 3, "sql_injection"),
     ("src/lib.rs", 7, "sql_injection"),
     ("src/lib.rs", 12, "command_injection"),
@@ -67,9 +74,10 @@ const FIRES: &[(&str, u32, &str)] = &[
     ("src/routes.js", 72, "jwt_no_verify"),
     ("src/routes.js", 73, "tls_no_verify"),
     ("src/routes.js", 74, "hardcoded_secret"),
-    ("src/routes.js", 79, "sql_injection"),
-    ("src/routes.js", 82, "sql_injection"),
-    ("src/routes.js", 83, "sql_injection"),
+    ("src/store.js", 7, "sql_injection"),
+    ("src/store.js", 13, "sql_injection"),
+    ("src/store.js", 14, "sql_injection"),
+    ("src/store.js", 15, "sql_injection"),
     ("src/server.ts", 6, "sql_injection"),
     ("src/server.ts", 12, "path_traversal"),
     ("src/server.ts", 18, "command_injection"),
@@ -101,12 +109,14 @@ const SILENT: &[(&str, u32, &str)] = &[
     ("src/routes.js", 51, "command_injection"),
     // A helper whose parameter is not request input.
     ("src/routes.js", 55, "command_injection"),
-    // gin's c.Query reads a request value; a tainted key is not a SQL sink.
+    // `c` is a *gin.Context parameter: c.Query reads a request value, not a SQL sink.
     ("api/main.go", 29, "sql_injection"),
-    // `workflow` is not a database client.
+    // `.execute` in a file that imports no SQL client is not a SQL call.
     ("src/routes.js", 78, "sql_injection"),
+    ("src/routes.js", 79, "sql_injection"),
     ("src/routes.js", 80, "sql_injection"),
     ("src/routes.js", 81, "sql_injection"),
+    ("src/routes.js", 82, "sql_injection"),
     // escapeshellarg quotes the argument.
     ("web/page.php", 16, "command_injection"),
 ];

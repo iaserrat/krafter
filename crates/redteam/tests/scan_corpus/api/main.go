@@ -29,3 +29,18 @@ func key(c *gin.Context) {
 	v := c.Query(k)
 	c.String(200, v)
 }
+
+func repoQuery(c *gin.Context) {
+	q := "select * from t where id = " + c.Query("id")
+	repo.Query(q)
+}
+
+func storeExec(w http.ResponseWriter, r *http.Request) {
+	q := "delete from t where id = " + r.FormValue("id")
+	store.Exec(q)
+}
+
+func client(c *Client, r *http.Request) {
+	k := r.FormValue("k")
+	c.Query(k)
+}

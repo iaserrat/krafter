@@ -135,7 +135,7 @@ const INTERPRETER_RULES: &[Rule] = &[
         cwe: r#"CWE-89"#,
         severity: r#"critical"#,
         taint: Taint::Required,
-        sink: r#"(?:query|\b\w*(?i:db|conn|pool|client|knex|sequelize|trx|cursor|sql)\w*\.execute)\(\s*`[^`]*\$\{"#,
+        sink: r#"query\(\s*`[^`]*\$\{"#,
         safe: r#"\?\s*[,)]"#,
     },
     Rule {
@@ -143,7 +143,23 @@ const INTERPRETER_RULES: &[Rule] = &[
         cwe: r#"CWE-89"#,
         severity: r#"critical"#,
         taint: Taint::Required,
-        sink: r#"(?:query|\b\w*(?i:db|conn|pool|client|knex|sequelize|trx|cursor|sql)\w*\.execute)\(\s*["'][^"']*["']\s*\+|(?:\.query|\b\w*(?i:db|conn|pool|client|knex|sequelize|trx|cursor|sql)\w*\.execute)\(\s*(?P<reads>[A-Za-z_$][\w$.]*)\s*[,)]"#,
+        sink: r#"(?P<client>\.execute)\(\s*`[^`]*\$\{"#,
+        safe: r#"\?\s*[,)]"#,
+    },
+    Rule {
+        class: r#"sql_injection"#,
+        cwe: r#"CWE-89"#,
+        severity: r#"critical"#,
+        taint: Taint::Required,
+        sink: r#"query\(\s*["'][^"']*["']\s*\+|\.query\(\s*(?P<reads>[A-Za-z_$][\w$.]*)\s*[,)]"#,
+        safe: r#""#,
+    },
+    Rule {
+        class: r#"sql_injection"#,
+        cwe: r#"CWE-89"#,
+        severity: r#"critical"#,
+        taint: Taint::Required,
+        sink: r#"(?P<client>\.execute)\(\s*(?:["'][^"']*["']\s*\+|(?P<reads>[A-Za-z_$][\w$.]*)\s*[,)])"#,
         safe: r#""#,
     },
     Rule {

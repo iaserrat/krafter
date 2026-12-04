@@ -11,6 +11,12 @@ pub enum Taint {
 
 /// The sink capture group naming the text the sink interprets.
 pub const READS: &str = "reads";
+/// The sink capture group naming the call's receiver: a framework request context is no sink.
+pub const RECEIVER: &str = "receiver";
+/// The sink capture group marking a call that is SQL only in a file importing a SQL client.
+pub const CLIENT: &str = "client";
+/// A JS import or require of a SQL client library.
+pub const SQL_CLIENT_IMPORT: &str = r#"\b(?:require\(|import\(?|from)\s*["'](?:pg|mysql2?(?:/promise)?|knex|sequelize|better-sqlite3|sqlite3|oracledb|mssql|tedious|postgres|@databases/[\w-]+)["']"#;
 
 pub struct Rule {
     pub class: &'static str,

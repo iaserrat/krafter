@@ -6,6 +6,24 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **`scripts/check-codex-hooks.sh`**: proves Codex runs krafter's hooks, in a
+  throwaway Codex home built from HEAD. `setup`, approve the hooks once in the
+  TUI it names, then `run`; it logs every hook call through `KRAFTER_BIN`.
+
+### Changed
+
+- **`krafter red-team timing`**: decides with a sign test on back-to-back A/B
+  pairs (order alternated) instead of comparing two medians. Load slows both
+  halves of a pair, so a busy machine no longer hides a real difference; the
+  output adds `pairs.a_slower` and `pairs.b_slower`.
+- **`krafter red-team scan`**: SQL sinks decide from the code, not from a list of
+  receiver names. Go `Query`/`Exec` on any receiver is a sink unless the
+  receiver is a `*gin.Context`, `echo.Context` or `*fiber.Ctx` parameter; JS
+  `.execute` counts in a file that imports a SQL client (`pg`, `mysql2`, `knex`,
+  ...). `repo.Query(q)` and `store.Exec(q)` are flagged again.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added

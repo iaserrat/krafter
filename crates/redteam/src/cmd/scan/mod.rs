@@ -140,6 +140,9 @@ fn scan_file(
     classes: Option<&[String]>,
 ) -> Vec<Finding> {
     let file = taint::File::parse(path, text, lang);
+    let imports_sql_client = Regex::new(rules::SQL_CLIENT_IMPORT)
+        .expect("sql client pattern")
+        .is_match(text);
     let mut out = Vec::new();
     for rule in lang.rules() {
         if rank(rule.severity) > min_rank {
@@ -155,6 +158,12 @@ fn scan_file(
         for caps in sink.captures_iter(text) {
             let m = caps.get(0).expect("group 0 is the whole match");
             let reads = caps.name(rules::READS).map(|a| a.as_str());
+            let receiver = caps.name(rules::RECEIVER).map(|r| r.range());
+            if receiver.is_some_and(|r| file.is_request_context(r))
+                || (caps.name(rules::CLIENT).is_some() && !imports_sql_client)
+            {
+                continue;
+            }
             let line = line_of(text, m.start());
             let statement = file.statement(m.start());
             if safe.as_ref().is_some_and(|safe| safe.is_match(statement)) {
